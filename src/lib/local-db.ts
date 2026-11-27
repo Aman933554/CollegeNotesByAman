@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
@@ -7,7 +8,17 @@ import { generatePdfBuffer, wrapPdfLine, type PdfTextLine } from "@/lib/pdf-gene
 import { hashPassword } from "@/lib/local-session";
 import type { Profile, ResourceItem } from "@/types/database";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+function resolveDataDir(): string {
+  if (process.env.STUDYVERSE_DATA_DIR) {
+    return process.env.STUDYVERSE_DATA_DIR;
+  }
+  if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return path.join(os.tmpdir(), "studyverse-data");
+  }
+  return path.join(process.cwd(), "data");
+}
+
+const DATA_DIR = resolveDataDir();
 const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 const DB_PATH = path.join(DATA_DIR, "studyverse.db");
 
