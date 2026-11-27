@@ -67,7 +67,20 @@ CREATE POLICY "Users insert own activity"
   ON public.user_activity FOR INSERT
   WITH CHECK (auth.uid() = user_id);
 
--- 3. Update handle_new_user trigger to store auth_provider, email_verified & initial activity
+-- Expand user_activity activity_type CHECK constraint to support all tracked events
+ALTER TABLE public.user_activity DROP CONSTRAINT IF EXISTS user_activity_activity_type_check;
+ALTER TABLE public.user_activity
+  ADD CONSTRAINT user_activity_activity_type_check CHECK (
+    activity_type IN (
+      'register', 'login', 'logout', 'onboarding',
+      'view_note', 'view_resource', 'pyq_access', 'download_resource',
+      'bookmark', 'bookmark_resource', 'ai_chat',
+      'community_post', 'community_comment', 'daily_quiz',
+      'weekly_challenge', 'referral_invite', 'profile_update'
+    )
+  );
+
+-- 3. Update handle_new_user trigger to store auth_provider, email_verified, referrals, streak & initial activity
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -78,10 +91,20 @@ DECLARE
   default_role_id UUID;
   meta JSONB;
   provider_val TEXT;
+  new_ref_code TEXT;
+  ref_input TEXT;
+  referrer_uuid UUID;
+  new_referral_id UUID;
 BEGIN
   SELECT id INTO default_role_id FROM public.roles WHERE name = 'student' LIMIT 1;
   meta := COALESCE(NEW.raw_user_meta_data, '{}'::jsonb);
   provider_val := COALESCE(NULLIF(NEW.raw_app_meta_data->>'provider', ''), 'email');
+  new_ref_code := public.generate_referral_code();
+  ref_input := UPPER(TRIM(COALESCE(meta->>'referred_by_code', '')));
+
+  IF ref_input <> '' THEN
+    SELECT id INTO referrer_uuid FROM public.profiles WHERE referral_code = ref_input LIMIT 1;
+  END IF;
 
   INSERT INTO public.profiles (
     id,
@@ -92,9 +115,14 @@ BEGIN
     role,
     college_name,
     university,
+    state,
     branch_id,
     academic_year_id,
     semester_id,
+    referral_code,
+    referred_by,
+    points,
+    terms_accepted_at,
     auth_provider,
     email_verified,
     last_login_at,
@@ -109,9 +137,14 @@ BEGIN
     'student',
     NULLIF(meta->>'college_name', ''),
     COALESCE(NULLIF(meta->>'university', ''), 'AKTU'),
+    NULLIF(meta->>'state', ''),
     CASE WHEN (meta->>'branch_id') ~* '^[0-9a-f-]{36}$' THEN (meta->>'branch_id')::uuid ELSE NULL END,
     CASE WHEN (meta->>'academic_year_id') ~* '^[0-9a-f-]{36}$' THEN (meta->>'academic_year_id')::uuid ELSE NULL END,
     CASE WHEN (meta->>'semester_id') ~* '^[0-9a-f-]{36}$' THEN (meta->>'semester_id')::uuid ELSE NULL END,
+    new_ref_code,
+    referrer_uuid,
+    CASE WHEN referrer_uuid IS NOT NULL THEN 25 ELSE 10 END,
+    CASE WHEN (meta->>'terms_accepted') = 'true' THEN NOW() ELSE NULL END,
     provider_val,
     (NEW.email_confirmed_at IS NOT NULL),
     NOW(),
@@ -122,6 +155,38 @@ BEGIN
     email_verified = EXCLUDED.email_verified,
     last_login_at = NOW(),
     last_active_at = NOW();
+
+  INSERT INTO public.user_roles (user_id, role_id, role_name)
+  VALUES (NEW.id, default_role_id, 'student')
+  ON CONFLICT (user_id, role_name) DO NOTHING;
+
+  INSERT INTO public.user_streaks (user_id, current_streak, longest_streak, last_activity_date)
+  VALUES (NEW.id, 1, 1, CURRENT_DATE)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  INSERT INTO public.user_achievements (user_id, badge_slug, badge_name, badge_description, icon)
+  VALUES (NEW.id, 'early-explorer', 'STUDYVERSE Pioneer', 'Joined the STUDYVERSE B.Tech learning ecosystem', 'Sparkles')
+  ON CONFLICT (user_id, badge_slug) DO NOTHING;
+
+  IF referrer_uuid IS NOT NULL AND referrer_uuid <> NEW.id THEN
+    INSERT INTO public.referrals (referrer_id, referred_user_id, referral_code_used, status, points_awarded)
+    VALUES (referrer_uuid, NEW.id, ref_input, 'completed', 50)
+    RETURNING id INTO new_referral_id;
+
+    UPDATE public.profiles SET points = points + 50 WHERE id = referrer_uuid;
+
+    INSERT INTO public.referral_rewards (user_id, referral_id, points, reward_type, description)
+    VALUES (referrer_uuid, new_referral_id, 50, 'referral_signup', 'Earned 50 StudyVerse Points for inviting a friend');
+
+    INSERT INTO public.notifications (user_id, title, message, type, link_url)
+    VALUES (
+      referrer_uuid,
+      'Referral Reward Earned (+50 pts)!',
+      'A friend joined STUDYVERSE using your referral link. You earned 50 StudyVerse Points!',
+      'system',
+      '/referrals'
+    );
+  END IF;
 
   INSERT INTO public.user_activity (user_id, activity_type, title, points_earned)
   VALUES (NEW.id, 'register', 'Registered via ' || provider_val, 10)
