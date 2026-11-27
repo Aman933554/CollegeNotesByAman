@@ -83,6 +83,17 @@ function LoginFormContent() {
         return;
       }
 
+      if (data.user && !data.user.email_confirmed_at) {
+        await supabase.auth.signOut();
+        setUnverifiedEmail(true);
+        toast({
+          title: "Email verification required",
+          description: "Please verify your email link before logging in.",
+          variant: "error",
+        });
+        return;
+      }
+
       if (rememberMe) {
         window.localStorage.setItem("studyverse-remember-email", email);
       } else {
@@ -102,6 +113,12 @@ function LoginFormContent() {
       }
 
       await queryClient.invalidateQueries({ queryKey: ["auth-profile"] });
+      trackProductEvent("login_success", { provider: "email" });
+      fetch("/api/engagement", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "record_login" }),
+      }).catch(() => {});
       fetch("/api/engagement", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

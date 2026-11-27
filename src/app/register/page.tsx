@@ -139,6 +139,15 @@ function RegisterFormContent() {
         return;
       }
 
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        toast({
+          title: "Email already registered",
+          description: "An account with this email already exists. Please sign in or reset your password.",
+          variant: "info",
+        });
+        return;
+      }
+
       if (data.session) {
         await queryClient.invalidateQueries({ queryKey: ["auth-profile"] });
         trackProductEvent("signup_completed", { provider: "email", hasReferral: Boolean(form.referralCode) });
@@ -149,12 +158,13 @@ function RegisterFormContent() {
         });
         router.push("/onboarding");
       } else {
+        trackProductEvent("signup_verification_sent", { provider: "email" });
         toast({
-          title: "Account created!",
-          description: "Please verify your email inbox, then complete onboarding.",
+          title: "Verification email sent!",
+          description: "Check your inbox and click the verification link to activate login.",
           variant: "success",
         });
-        router.push("/auth/verify-email");
+        router.push(`/auth/verify-email?email=${encodeURIComponent(form.email)}`);
       }
     } finally {
       setLoading(false);

@@ -118,6 +118,10 @@ export async function POST(request: Request) {
     const db = getLocalDb();
     const now = new Date().toISOString();
 
+    if (body.action === "record_login") {
+      return NextResponse.json({ ok: true });
+    }
+
     if (body.action === "ping_streak") {
       const today = now.slice(0, 10);
       const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
@@ -212,6 +216,27 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   if (!supabase) {
     return NextResponse.json({ error: "Database unavailable" }, { status: 500 });
+  }
+
+  if (body.action === "record_login") {
+    const now = new Date().toISOString();
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .update({
+          last_login_at: now,
+          last_active_at: now,
+          email_verified: true,
+        })
+        .eq("id", auth.ctx.userId),
+      supabase.from("user_activity").insert({
+        user_id: auth.ctx.userId,
+        activity_type: "login",
+        title: "Signed in via email & password",
+        points_earned: 0,
+      }),
+    ]);
+    return NextResponse.json({ ok: true });
   }
 
   if (body.action === "ping_streak") {
