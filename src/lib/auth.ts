@@ -1,0 +1,107 @@
+import { cookies } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/env";
+import { LOCAL_SESSION_COOKIE, verifyLocalSession } from "@/lib/local-session";
+import { getLocalDb, hydrateLocalProfile } from "@/lib/local-db";
+import type { Profile } from "@/types/database";
+
+export interface AuthSessionContext {
+  configured: boolean;
+  mode: "supabase" | "local";
+  userId: string | null;
+  email: string | null;
+  profile: Profile | null;
+}
+
+export async function getCurrentUserContext(): Promise<AuthSessionContext> {
+  if (!isSupabaseConfigured()) {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(LOCAL_SESSION_COOKIE)?.value;
+    const session = verifyLocalSession(token);
+    if (!session) {
+      return { configured: true, mode: "local", userId: null, email: null, profile: null };
+    }
+    const db = getLocalDb();
+    const row = db
+      .prepare("SELECT * FROM profiles WHERE id = ?")
+      .get(session.userId) as Record<string, unknown> | undefined;
+    const profile = hydrateLocalProfile(row);
+    return {
+      configured: true,
+      mode: "local",
+      userId: profile?.id ?? null,
+      email: profile?.email ?? null,
+      profile,
+    };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return { configured: false, mode: "supabase", userId: null, email: null, profile: null };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { configured: true, mode: "supabase", userId: null, email: null, profile: null };
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select(
+      "*, branch:branches(*), academic_year:academic_years(*), semester:semesters(*)"
+    )
+    .eq("id", user.id)
+    .single();
+
+  return {
+    configured: true,
+    mode: "supabase",
+    userId: user.id,
+    email: user.email ?? null,
+    profile: (profile as Profile) ?? null,
+  };
+}
+
+export async function requireApiAuth() {
+  const ctx = await getCurrentUserContext();
+  if (!ctx.configured) {
+    return {
+      error: "Database unavailable.",
+      status: 503 as const,
+      ctx: null,
+    };
+  }
+  if (!ctx.userId || !ctx.profile) {
+    return {
+      error: "Authentication required",
+      status: 401 as const,
+      ctx: null,
+    };
+  }
+  if (!ctx.profile.is_active) {
+    return {
+      error: "Account is deactivated",
+      status: 403 as const,
+      ctx: null,
+    };
+  }
+  return { error: null, status: 200 as const, ctx };
+}
+
+export async function requireApiRole(allowedRoles: Array<"student" | "contributor" | "admin">) {
+  const auth = await requireApiAuth();
+  if (auth.error || !auth.ctx?.profile) {
+    return auth;
+  }
+  if (!allowedRoles.includes(auth.ctx.profile.role)) {
+    return {
+      error: "Forbidden: insufficient permissions",
+      status: 403 as const,
+      ctx: null,
+    };
+  }
+  return auth;
+}
