@@ -16,7 +16,9 @@ import {
   FlaskConical,
   GraduationCap,
   Layers,
+  LayoutDashboard,
   ListChecks,
+  LogOut,
   Mail,
   Moon,
   Search,
@@ -29,6 +31,7 @@ import {
 } from "lucide-react";
 import { StudyverseLogo } from "@/components/brand/logo";
 import { useTheme } from "@/components/providers/theme-provider";
+import { useAuthProfile } from "@/hooks/use-auth-profile";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -116,6 +119,7 @@ export function LandingClient({
 }) {
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
+  const { profile, authenticated, isLoading: authLoading, signOut } = useAuthProfile();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [supportForm, setSupportForm] = useState({
     name: "",
@@ -171,12 +175,42 @@ export function LandingClient({
             >
               {theme === "dark" ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
-            <Link href="/login">
-              <Button variant="ghost" size="sm">Login</Button>
-            </Link>
-            <Link href="/register">
-              <Button size="sm">Get Started</Button>
-            </Link>
+            {authenticated && profile ? (
+              <>
+                <Link
+                  href="/profile"
+                  className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex"
+                >
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <span className="max-w-[130px] truncate">{profile.full_name}</span>
+                </Link>
+                <Link href="/dashboard">
+                  <Button size="sm">
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    Dashboard
+                  </Button>
+                </Link>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={signOut}
+                  aria-label="Logout"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Logout</span>
+                </Button>
+              </>
+            ) : !authLoading ? (
+              <>
+                <Link href="/login">
+                  <Button variant="ghost" size="sm">Login</Button>
+                </Link>
+                <Link href="/register">
+                  <Button size="sm">Get Started</Button>
+                </Link>
+              </>
+            ) : null}
           </div>
         </div>
       </header>
@@ -210,12 +244,21 @@ export function LandingClient({
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link href="/register">
-                <Button size="lg">
-                  Create Free Account
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+              {authenticated && profile ? (
+                <Link href="/dashboard">
+                  <Button size="lg">
+                    Open My Dashboard
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              ) : (
+                <Link href="/register">
+                  <Button size="lg">
+                    Create Free Account
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              )}
               <Link href="/notes">
                 <Button size="lg" variant="outline">
                   Explore Notes

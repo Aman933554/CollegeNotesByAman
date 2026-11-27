@@ -363,13 +363,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </div>
 
-            <Link
-              href="/profile"
-              className="hidden items-center gap-2 rounded-xl border border-slate-200/80 px-2.5 py-1.5 text-xs font-medium hover:bg-slate-100 dark:border-slate-800 dark:hover:bg-slate-800/60 sm:inline-flex"
-            >
-              <Compass className="h-3.5 w-3.5 text-violet-500" />
-              <span>{profile?.branch?.short_name || "Explore"}</span>
-            </Link>
+            {authenticated && profile ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/profile"
+                  className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex"
+                >
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <span className="max-w-[120px] truncate">{profile.full_name}</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-rose-500/40 hover:bg-rose-500/10 hover:text-rose-500 dark:border-slate-800 dark:text-slate-200"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Logout</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/login"
+                  className="rounded-xl border border-slate-200/80 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  Login
+                </Link>
+                <Link
+                  href="/register"
+                  className="hidden rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-3 py-1.5 text-xs font-semibold text-white sm:inline-flex"
+                >
+                  Sign Up
+                </Link>
+              </div>
+            )}
           </div>
         </header>
 
@@ -456,6 +483,47 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                 )}
               </nav>
+              <div className="mt-3 border-t border-slate-200/70 pt-3 dark:border-slate-800">
+                {authenticated && profile ? (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-slate-100/80 p-2.5 dark:bg-slate-900/70">
+                    <Link
+                      href="/profile"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="min-w-0 flex-1"
+                    >
+                      <p className="truncate text-xs font-semibold">{profile.full_name}</p>
+                      <p className="truncate text-[11px] text-emerald-500">Logged in · {profile.role}</p>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        signOut();
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1.5 text-xs font-semibold text-rose-500"
+                    >
+                      <LogOut className="h-3.5 w-3.5" /> Logout
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="rounded-xl border border-slate-300 py-2 text-center text-xs font-semibold dark:border-slate-700"
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      href="/register"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 py-2 text-center text-xs font-semibold text-white"
+                    >
+                      Sign Up
+                    </Link>
+                  </div>
+                )}
+              </div>
             </motion.div>
           </div>
         )}

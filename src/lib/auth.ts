@@ -54,14 +54,40 @@ export async function getCurrentUserContext(): Promise<AuthSessionContext> {
       "*, branch:branches(*), academic_year:academic_years(*), semester:semesters(*)"
     )
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
+
+  const resolvedProfile: Profile = (profile as Profile | null) ?? {
+    id: user.id,
+    email: user.email ?? "",
+    full_name:
+      (user.user_metadata?.full_name as string) ||
+      (user.user_metadata?.name as string) ||
+      (user.email ? user.email.split("@")[0] : "Student"),
+    avatar_url: (user.user_metadata?.avatar_url as string) || null,
+    role: "student",
+    college_name: null,
+    university: "AKTU",
+    state: null,
+    branch_id: null,
+    academic_year_id: null,
+    semester_id: null,
+    enrollment_number: null,
+    bio: null,
+    is_active: true,
+    auth_provider: (user.app_metadata?.provider as string) || "email",
+    email_verified: Boolean(user.email_confirmed_at),
+    last_login_at: user.last_sign_in_at || null,
+    last_active_at: new Date().toISOString(),
+    created_at: user.created_at,
+    updated_at: user.created_at,
+  };
 
   return {
     configured: true,
     mode: "supabase",
     userId: user.id,
     email: user.email ?? null,
-    profile: (profile as Profile) ?? null,
+    profile: resolvedProfile,
   };
 }
 

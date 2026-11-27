@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/types/database";
@@ -12,7 +13,7 @@ export function useAuthProfile() {
   const query = useQuery<{ profile: Profile | null; authenticated: boolean }>({
     queryKey: ["auth-profile"],
     queryFn: async () => {
-      const res = await fetch("/api/profile");
+      const res = await fetch("/api/profile", { cache: "no-store" });
       if (res.status === 401 || res.status === 503) {
         return { profile: null, authenticated: false };
       }
@@ -22,8 +23,21 @@ export function useAuthProfile() {
       const data = await res.json();
       return { profile: data.profile ?? null, authenticated: Boolean(data.profile) };
     },
-    staleTime: 2 * 60 * 1000,
+    staleTime: 30 * 1000,
   });
+
+  useEffect(() => {
+    const supabase = createClient();
+    if (!supabase) return;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      queryClient.invalidateQueries({ queryKey: ["auth-profile"] });
+    });
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [queryClient]);
 
   const signOut = async () => {
     const supabase = createClient();
