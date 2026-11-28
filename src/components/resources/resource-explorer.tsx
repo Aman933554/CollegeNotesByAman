@@ -172,13 +172,9 @@ export function ResourceExplorer({
     [bookmarksData]
   );
 
-  const handleToggleBookmark = async (resourceId: string) => {
+  const handleToggleBookmark = async (resourceId: string, resourceTitle?: string) => {
     if (!authenticated) {
-      toast({
-        title: "Login required",
-        description: "Sign in to bookmark study materials.",
-        variant: "info",
-      });
+      setAuthDownloadTitle(resourceTitle || "Sign in to bookmark study materials");
       return;
     }
 
@@ -239,6 +235,7 @@ export function ResourceExplorer({
       resourceType: resource.resource_type,
       subjectCode: resource.subject?.code || "unknown",
     });
+    queryClient.invalidateQueries({ queryKey: ["downloads-history"] });
     refetch();
   };
 
@@ -555,7 +552,7 @@ export function ResourceExplorer({
                       <div className="flex items-center gap-1">
                         <ShareMenu title={item.title} path={`/resources/${item.id}`} compact />
                         <button
-                          onClick={() => handleToggleBookmark(item.id)}
+                          onClick={() => handleToggleBookmark(item.id, item.title)}
                           aria-label="Bookmark resource"
                           className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/60 hover:text-blue-500 dark:hover:bg-slate-800"
                         >
@@ -645,6 +642,9 @@ export function ResourceExplorer({
         open={Boolean(activeResource)}
         onClose={() => setActiveResource(null)}
         onDownload={handleDownload}
+        onSelectResource={(rel) => setActiveResource(rel)}
+        onRequireAuth={(resTitle) => setAuthDownloadTitle(resTitle)}
+        onResourceUpdated={() => refetch()}
       />
 
       <UploadResourceModal

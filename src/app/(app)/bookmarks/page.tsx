@@ -18,7 +18,7 @@ export default function BookmarksPage() {
   const [newCollection, setNewCollection] = useState("");
   const [activeCollection, setActiveCollection] = useState("ALL");
 
-  const { data, isLoading } = useQuery<{
+  const { data, isLoading, error } = useQuery<{
     bookmarks: BookmarkItem[];
     subjectBookmarks: Array<{ id: string; subject: Subject }>;
     collections: BookmarkCollection[];
@@ -26,7 +26,7 @@ export default function BookmarksPage() {
     queryKey: ["bookmarks-page"],
     queryFn: async () => {
       const res = await fetch("/api/bookmarks");
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) throw new Error("Sign in required");
       return res.json();
     },
   });
@@ -136,6 +136,13 @@ export default function BookmarksPage() {
 
       {isLoading ? (
         <Card className="p-8 text-center text-sm text-slate-500">Loading library...</Card>
+      ) : error ? (
+        <Card className="p-6 text-center">
+          <p className="text-sm font-medium">Please sign in to access your saved bookmarks &amp; collections.</p>
+          <Link href="/login?redirectTo=%2Fbookmarks" className="mt-3 inline-block">
+            <Button>Sign In</Button>
+          </Link>
+        </Card>
       ) : bookmarks.length === 0 ? (
         <EmptyState
           icon={Bookmark}

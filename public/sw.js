@@ -56,25 +56,32 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache dynamic authenticated API requests or Supabase auth endpoints
-  if (url.pathname.startsWith("/api/") || url.hostname.includes("supabase")) {
+  // Never cache dynamic authenticated API requests
+  if (url.pathname.startsWith("/api/")) {
     return;
   }
 
-  // Cache-first for offline-saved PDFs
-  if (request.url.includes(".pdf") || request.headers.get("accept")?.includes("application/pdf")) {
+  // Serve cached offline PDFs first (including signed Supabase Storage URLs)
+  if (
+    url.pathname.includes(".pdf") ||
+    url.pathname.includes("/storage/v1/object/") ||
+    request.headers.get("accept")?.includes("application/pdf")
+  ) {
     event.respondWith(
       caches.open(PDF_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         try {
-          const networkResponse = await fetch(request);
-          return networkResponse;
+          return await fetch(request);
         } catch {
           return new Response("Offline: PDF not cached yet.", { status: 503 });
         }
       })
     );
+    return;
+  }
+
+  if (url.hostname.includes("supabase")) {
     return;
   }
 

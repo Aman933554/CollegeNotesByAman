@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, BookOpen, Download, FileText, Star } from "lucide-react";
+import { ArrowLeft, Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getLocalDb, hydrateLocalResource } from "@/lib/local-db";
@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ShareMenu } from "@/components/share/share-menu";
+import { SharedResourceActions } from "@/components/resources/shared-resource-actions";
 import { formatBytes, formatDate } from "@/lib/utils";
 import type { ResourceItem } from "@/types/database";
 
@@ -186,23 +187,7 @@ export default async function PublicResourcePage({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link href={`/notes?q=${encodeURIComponent(resource.title)}`}>
-              <Button>
-                <FileText className="h-4 w-4" /> Preview & Download PDF
-              </Button>
-            </Link>
-            <Link href="/register">
-              <Button variant="outline">
-                <Download className="h-4 w-4" /> Create Free Account to Bookmark
-              </Button>
-            </Link>
-            <Link href="/ai-assistant">
-              <Button variant="secondary">
-                <BookOpen className="h-4 w-4" /> Summarize with AI
-              </Button>
-            </Link>
-          </div>
+          <SharedResourceActions resource={resource} />
         </Card>
       </div>
     </div>

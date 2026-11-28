@@ -90,13 +90,19 @@ export async function GET(
   const { data: related } = await supabase
     .from("resources")
     .select(
-      "id,title,resource_type,download_count,avg_rating,file_size_bytes,created_at,category:resource_categories(slug,name),subject:subjects(code,name)"
+      `*,
+      category:resource_categories(id,slug,name,group_type),
+      branch:branches(id,code,name,short_name),
+      semester:semesters(id,semester_number,name),
+      subject:subjects(id,code,name,short_name),
+      unit:units(id,unit_number,title),
+      uploader:profiles!resources_uploaded_by_fkey(id,full_name,avatar_url,role)`
     )
     .eq("status", "approved")
     .eq("subject_id", resource.subject_id)
     .neq("id", resource.id)
-    .order("download_count", { ascending: false })
-    .limit(4);
+    .order("created_at", { ascending: false })
+    .limit(5);
 
   const { data: ratings } = await supabase
     .from("ratings")

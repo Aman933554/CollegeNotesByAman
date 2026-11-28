@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { requireApiAuth } from "@/lib/auth";
 import { ratingSchema } from "@/lib/validations";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -13,7 +13,10 @@ export async function POST(
   const { id } = await context.params;
   const auth = await requireApiAuth();
   if (auth.error || !auth.ctx?.userId) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
+    return NextResponse.json(
+      { error: "Please login or create an account to submit a rating.", requiresAuth: true },
+      { status: 401 }
+    );
   }
 
   const body = await request.json();
@@ -68,5 +71,26 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ rating: data });
+  const adminClient = createAdminClient() ?? supabase;
+  const { data: allRatings } = await adminClient
+    .from("ratings")
+    .select("rating")
+    .eq("resource_id", id);
+
+  const count = allRatings?.length ?? 1;
+  const avg =
+    count > 0
+      ? Number(
+          (
+            (allRatings ?? []).reduce((sum, item) => sum + Number(item.rating || 0), 0) / count
+          ).toFixed(2)
+        )
+      : parsed.data.rating;
+
+  await adminClient
+    .from("resources")
+    .update({ avg_rating: avg, rating_count: count })
+    .eq("id", id);
+
+  return NextResponse.json({ rating: data, avg_rating: avg, rating_count: count });
 }
