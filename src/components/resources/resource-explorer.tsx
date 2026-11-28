@@ -62,6 +62,7 @@ export function ResourceExplorer({
   const [yearId, setYearId] = useState("");
   const [semesterId, setSemesterId] = useState("");
   const [subjectId, setSubjectId] = useState(initialSubjectId);
+  const [unitId, setUnitId] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
   const [university, setUniversity] = useState("");
   const [examYear, setExamYear] = useState("");
@@ -95,6 +96,11 @@ export function ResourceExplorer({
     });
   }, [catalog?.subjects, catalog?.semesters, branchId, yearId, semesterId]);
 
+  const selectedSubjectUnits = useMemo(() => {
+    const sub = filteredSubjects.find((s) => s.id === subjectId);
+    return [...(sub?.units ?? [])].sort((a, b) => a.unit_number - b.unit_number);
+  }, [filteredSubjects, subjectId]);
+
   const groupCategories = useMemo(
     () => (catalog?.categories ?? []).filter((c) => c.group_type === groupType),
     [catalog?.categories, groupType]
@@ -111,6 +117,7 @@ export function ResourceExplorer({
   if (yearId) queryParams.set("yearId", yearId);
   if (semesterId) queryParams.set("semesterId", semesterId);
   if (subjectId) queryParams.set("subjectId", subjectId);
+  if (unitId) queryParams.set("unitId", unitId);
   if (categorySlug) queryParams.set("category", categorySlug);
   if (university) queryParams.set("university", university);
   if (examYear) queryParams.set("examYear", examYear);
@@ -270,6 +277,7 @@ export function ResourceExplorer({
             onChange={(e) => {
               setBranchId(e.target.value);
               setSubjectId("");
+              setUnitId("");
               setPage(1);
             }}
           >
@@ -287,6 +295,7 @@ export function ResourceExplorer({
               setYearId(e.target.value);
               setSemesterId("");
               setSubjectId("");
+              setUnitId("");
               setPage(1);
             }}
           >
@@ -303,6 +312,7 @@ export function ResourceExplorer({
             onChange={(e) => {
               setSemesterId(e.target.value);
               setSubjectId("");
+              setUnitId("");
               setPage(1);
             }}
           >
@@ -320,6 +330,7 @@ export function ResourceExplorer({
             value={subjectId}
             onChange={(e) => {
               setSubjectId(e.target.value);
+              setUnitId("");
               setPage(1);
             }}
           >
@@ -414,6 +425,7 @@ export function ResourceExplorer({
               setYearId("");
               setSemesterId("");
               setSubjectId("");
+              setUnitId("");
               setCategorySlug("");
               setUniversity("");
               setExamYear("");
@@ -426,6 +438,46 @@ export function ResourceExplorer({
             <Filter className="h-4 w-4" /> Reset Filters
           </Button>
         </div>
+
+        {selectedSubjectUnits.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-200/70 pt-3 dark:border-slate-800/80">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Units:
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setUnitId("");
+                setPage(1);
+              }}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                unitId === ""
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-200/70 text-slate-700 hover:bg-slate-300/70 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              }`}
+            >
+              All Units ({selectedSubjectUnits.length})
+            </button>
+            {selectedSubjectUnits.map((u) => (
+              <button
+                key={u.id}
+                type="button"
+                title={u.title}
+                onClick={() => {
+                  setUnitId(u.id);
+                  setPage(1);
+                }}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                  unitId === u.id
+                    ? "bg-blue-600 text-white"
+                    : "bg-slate-200/70 text-slate-700 hover:bg-slate-300/70 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                }`}
+              >
+                Unit {u.unit_number}
+              </button>
+            ))}
+          </div>
+        )}
       </Card>
 
       {/* PYQ Topic Frequency Analytics (Only displayed when sufficient data exists) */}
@@ -483,6 +535,9 @@ export function ResourceExplorer({
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap gap-1.5">
                         <Badge>{item.category?.name || item.resource_type}</Badge>
+                        {item.unit && (
+                          <Badge variant="success">Unit {item.unit.unit_number}</Badge>
+                        )}
                         {item.semester && <Badge variant="violet">{item.semester.name}</Badge>}
                         {item.exam_year && <Badge variant="neutral">{item.exam_year}</Badge>}
                       </div>
