@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { isResendConfigured, isSmtpConfigured, isSupabaseConfigured } from "@/lib/env";
 import { createLocalStudent, getLocalDb } from "@/lib/local-db";
 import { verifyPassword } from "@/lib/local-session";
-import { loginSchema, registerSchema } from "@/lib/validations";
+import { forgotPasswordSchema, loginSchema, registerSchema } from "@/lib/validations";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   createOtpChallenge,
@@ -61,7 +61,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request payload" }, { status: 400 });
   }
 
-  const purpose = body.purpose === "signup" ? "signup" : body.purpose === "login" ? "login" : null;
+  const purpose =
+    body.purpose === "signup"
+      ? "signup"
+      : body.purpose === "login"
+        ? "login"
+        : body.purpose === "reset"
+          ? "reset"
+          : null;
   if (!purpose) {
     return NextResponse.json({ error: "Invalid verification purpose" }, { status: 400 });
   }
@@ -170,6 +177,64 @@ export async function POST(request: Request) {
         );
       }
 
+      const res = NextResponse.json({
+        ok: true,
+        delivery: mail.sent ? mail.provider : "local_dev",
+        challengeToken,
+        ...(mail.sent ? {} : { devCode: code }),
+      });
+      res.cookies.set(OTP_COOKIE_NAME, challengeToken, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 10 * 60,
+      });
+      return res;
+    }
+
+    if (purpose === "reset") {
+      const parsedReset = forgotPasswordSchema.safeParse({ email: rawEmail });
+      if (!parsedReset.success) {
+        return NextResponse.json(
+          { error: parsedReset.error.issues[0]?.message || "Enter a valid email address" },
+          { status: 400 }
+        );
+      }
+      const row = db
+        .prepare("SELECT id, full_name, is_active FROM profiles WHERE email = ?")
+        .get(rawEmail) as { id: string; full_name: string; is_active: number } | undefined;
+      if (!row) {
+        return NextResponse.json(
+          { error: "No account found with this email address." },
+          { status: 404 }
+        );
+      }
+      if (!row.is_active) {
+        return NextResponse.json(
+          { error: "Your account is suspended. Contact an administrator." },
+          { status: 403 }
+        );
+      }
+
+      const code = generateOtpCode();
+      const challengeToken = createOtpChallenge({
+        email: rawEmail,
+        purpose: "reset",
+        code,
+        userId: row.id,
+      });
+      const mail = await sendVerificationOtpEmail({
+        to: rawEmail,
+        fullName: row.full_name,
+        otp: code,
+        purpose: "reset",
+      });
+      if (hasDirectMailProvider && !mail.sent) {
+        return NextResponse.json(
+          { error: mail.error || "Failed to send password reset code" },
+          { status: 500 }
+        );
+      }
       const res = NextResponse.json({
         ok: true,
         delivery: mail.sent ? mail.provider : "local_dev",
@@ -486,6 +551,75 @@ export async function POST(request: Request) {
       ok: true,
       delivery: "supabase",
       message: `Verification email sent to ${rawEmail}.`,
+    });
+  }
+
+  if (purpose === "reset") {
+    const parsedReset = forgotPasswordSchema.safeParse({ email: rawEmail });
+    if (!parsedReset.success) {
+      return NextResponse.json(
+        { error: parsedReset.error.issues[0]?.message || "Enter a valid email address" },
+        { status: 400 }
+      );
+    }
+
+    if (admin) {
+      const existingUser = await findSupabaseUserByEmail(admin, rawEmail);
+      if (!existingUser) {
+        return NextResponse.json(
+          { error: "No STUDYVERSE account found with this email address. Check spelling or create an account." },
+          { status: 404 }
+        );
+      }
+
+      if (hasDirectMailProvider) {
+        const code = generateOtpCode();
+        const challengeToken = createOtpChallenge({
+          email: rawEmail,
+          purpose: "reset",
+          code,
+          userId: existingUser.id,
+        });
+        const mail = await sendVerificationOtpEmail({
+          to: rawEmail,
+          fullName: String(existingUser.user_metadata?.full_name || "Student"),
+          otp: code,
+          purpose: "reset",
+        });
+
+        if (!mail.sent) {
+          return NextResponse.json(
+            { error: mail.error || "Failed to send password reset code via SMTP." },
+            { status: 500 }
+          );
+        }
+
+        const res = NextResponse.json({
+          ok: true,
+          delivery: mail.provider,
+          challengeToken,
+          message: `6-digit password reset code sent to ${rawEmail}.`,
+        });
+        res.cookies.set(OTP_COOKIE_NAME, challengeToken, {
+          httpOnly: true,
+          sameSite: "lax",
+          path: "/",
+          maxAge: 10 * 60,
+        });
+        return res;
+      }
+    }
+
+    const { error: resetErr } = await stateless.auth.resetPasswordForEmail(rawEmail, {
+      redirectTo: `${origin}/auth/callback?next=/reset-password`,
+    });
+    if (resetErr) {
+      return NextResponse.json({ error: resetErr.message }, { status: 500 });
+    }
+    return NextResponse.json({
+      ok: true,
+      delivery: "supabase",
+      message: `Password reset link sent to ${rawEmail}.`,
     });
   }
 

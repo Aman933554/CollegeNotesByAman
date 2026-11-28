@@ -4,19 +4,21 @@ import { z } from "zod";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getLocalDb, hydrateLocalProfile, logLocalActivity } from "@/lib/local-db";
-import { LOCAL_SESSION_COOKIE, signLocalSession } from "@/lib/local-session";
+import { hashPassword, LOCAL_SESSION_COOKIE, signLocalSession } from "@/lib/local-session";
+import { resetPasswordSchema } from "@/lib/validations";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { OTP_COOKIE_NAME, verifyOtpChallenge } from "@/lib/otp";
 import { sendWelcomeEmail } from "@/lib/email";
 
 const verifySchema = z.object({
-  purpose: z.enum(["signup", "login"]),
+  purpose: z.enum(["signup", "login", "reset"]),
   email: z.string().email("Enter a valid email address"),
   code: z
     .string()
     .trim()
     .regex(/^\d{6,8}$/, "Enter the 6-digit verification code from your email"),
   password: z.string().optional(),
+  confirmPassword: z.string().optional(),
   challengeToken: z.string().optional(),
   delivery: z.string().optional(),
 });
@@ -70,16 +72,33 @@ export async function POST(request: Request) {
     }
 
     const now = new Date().toISOString();
-    db.prepare(
-      "UPDATE profiles SET email_verified = 1, last_login_at = ?, last_active_at = ?, updated_at = ? WHERE id = ?"
-    ).run(now, now, now, String(row.id));
+    if (parsed.data.purpose === "reset") {
+      const pwCheck = resetPasswordSchema.safeParse({
+        password: parsed.data.password || "",
+        confirmPassword: parsed.data.confirmPassword ?? parsed.data.password ?? "",
+      });
+      if (!pwCheck.success) {
+        return NextResponse.json(
+          { error: pwCheck.error.issues[0]?.message || "Enter a valid new password" },
+          { status: 400 }
+        );
+      }
+      db.prepare(
+        "UPDATE profiles SET password_hash = ?, email_verified = 1, last_login_at = ?, last_active_at = ?, updated_at = ? WHERE id = ?"
+      ).run(hashPassword(pwCheck.data.password), now, now, now, String(row.id));
+      logLocalActivity(db, String(row.id), "password_reset", "Reset account password via email OTP", 0);
+    } else {
+      db.prepare(
+        "UPDATE profiles SET email_verified = 1, last_login_at = ?, last_active_at = ?, updated_at = ? WHERE id = ?"
+      ).run(now, now, now, String(row.id));
 
-    if (parsed.data.purpose === "signup") {
-      await sendWelcomeEmail(
-        cleanEmail,
-        String(row.full_name || "Student"),
-        row.referral_code ? String(row.referral_code) : null
-      );
+      if (parsed.data.purpose === "signup") {
+        await sendWelcomeEmail(
+          cleanEmail,
+          String(row.full_name || "Student"),
+          row.referral_code ? String(row.referral_code) : null
+        );
+      }
     }
 
     db.prepare(
@@ -87,7 +106,9 @@ export async function POST(request: Request) {
        VALUES (?, ?, '/dashboard', ?)
        ON CONFLICT (user_id) DO UPDATE SET last_seen_at = excluded.last_seen_at, updated_at = excluded.updated_at`
     ).run(String(row.id), now, now);
-    logLocalActivity(db, String(row.id), "login", "Verified email OTP sign-in", 0);
+    if (parsed.data.purpose !== "reset") {
+      logLocalActivity(db, String(row.id), "login", "Verified email OTP sign-in", 0);
+    }
 
     const profile = hydrateLocalProfile(row)!;
     const sessionToken = signLocalSession({
@@ -156,7 +177,31 @@ export async function POST(request: Request) {
     )?.id;
   }
 
-  if (admin && verifiedUserId) {
+  if (parsed.data.purpose === "reset") {
+    const pwCheck = resetPasswordSchema.safeParse({
+      password: parsed.data.password || "",
+      confirmPassword: parsed.data.confirmPassword ?? parsed.data.password ?? "",
+    });
+    if (!pwCheck.success) {
+      return NextResponse.json(
+        { error: pwCheck.error.issues[0]?.message || "Enter a valid new password" },
+        { status: 400 }
+      );
+    }
+    if (!admin || !verifiedUserId) {
+      return NextResponse.json(
+        { error: "Password reset service requires admin privileges." },
+        { status: 500 }
+      );
+    }
+    const { error: pwErr } = await admin.auth.admin.updateUserById(verifiedUserId, {
+      password: pwCheck.data.password,
+      email_confirm: true,
+    });
+    if (pwErr) {
+      return NextResponse.json({ error: pwErr.message }, { status: 400 });
+    }
+  } else if (admin && verifiedUserId) {
     await admin.auth.admin.updateUserById(verifiedUserId, { email_confirm: true });
   }
 
@@ -211,11 +256,18 @@ export async function POST(request: Request) {
       }),
       dbClient.from("user_activity").insert({
         user_id: verifiedUserId,
-        activity_type: parsed.data.purpose === "signup" ? "signup" : "login",
+        activity_type:
+          parsed.data.purpose === "signup"
+            ? "signup"
+            : parsed.data.purpose === "reset"
+              ? "password_reset"
+              : "login",
         title:
           parsed.data.purpose === "signup"
             ? "Verified email & activated account"
-            : "Signed in with email OTP verification",
+            : parsed.data.purpose === "reset"
+              ? "Reset password with email OTP verification"
+              : "Signed in with email OTP verification",
         points_earned: 0,
       }),
     ]);

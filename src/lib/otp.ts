@@ -1,7 +1,7 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 
 export const OTP_COOKIE_NAME = "sv_otp_challenge";
-export type OtpPurpose = "signup" | "login";
+export type OtpPurpose = "signup" | "login" | "reset";
 
 interface OtpPayload {
   email: string;

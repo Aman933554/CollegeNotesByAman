@@ -254,24 +254,35 @@ export async function sendVerificationOtpEmail(params: {
   to: string;
   fullName?: string;
   otp: string;
-  purpose: "signup" | "login";
+  purpose: "signup" | "login" | "reset";
   verifyPageUrl?: string;
 }): Promise<EmailSendResult> {
   const isSignup = params.purpose === "signup";
+  const isReset = params.purpose === "reset";
   const greetingName = params.fullName?.trim() || "Student";
   const includePublicLink = Boolean(
     params.verifyPageUrl && !params.verifyPageUrl.includes("localhost") && !params.verifyPageUrl.includes("127.0.0.1")
   );
   const subject = isSignup
     ? `${params.otp} - STUDYVERSE Account Verification Code`
-    : `${params.otp} - STUDYVERSE Login Verification Code`;
+    : isReset
+      ? `${params.otp} - STUDYVERSE Password Reset Code`
+      : `${params.otp} - STUDYVERSE Login Verification Code`;
+
+  const actionCopy = isSignup
+    ? "Enter this 6-digit One-Time Verification Code on STUDYVERSE to verify your email and complete your registration:"
+    : isReset
+      ? "Enter this 6-digit One-Time Verification Code on STUDYVERSE to reset your password:"
+      : "Enter this 6-digit One-Time Verification Code on STUDYVERSE to complete your login:";
 
   const plainText = [
     `Hi ${greetingName},`,
     "",
     isSignup
       ? `Your STUDYVERSE account verification code (OTP) is: ${params.otp}`
-      : `Your STUDYVERSE login verification code (OTP) is: ${params.otp}`,
+      : isReset
+        ? `Your STUDYVERSE password reset code (OTP) is: ${params.otp}`
+        : `Your STUDYVERSE login verification code (OTP) is: ${params.otp}`,
     "",
     "This code expires in 10 minutes. Enter it on the STUDYVERSE verification page.",
     includePublicLink && params.verifyPageUrl ? `Verify here: ${params.verifyPageUrl}` : "",
@@ -291,15 +302,17 @@ export async function sendVerificationOtpEmail(params: {
           STUDYVERSE Verification
         </div>
         <h2 style="margin:0 0 12px;font-size:20px;color:#0f172a;">
-          ${isSignup ? "Verify Your Email to Activate Account" : "Confirm Your Sign-In"}
+          ${
+            isSignup
+              ? "Verify Your Email to Activate Account"
+              : isReset
+                ? "Reset Your STUDYVERSE Password"
+                : "Confirm Your Sign-In"
+          }
         </h2>
         <p style="margin:0 0 18px;color:#334155;font-size:14px;line-height:1.6;">
           Hi ${greetingName},<br/>
-          ${
-            isSignup
-              ? "Enter this 6-digit One-Time Verification Code on STUDYVERSE to verify your email and complete your registration:"
-              : "Enter this 6-digit One-Time Verification Code on STUDYVERSE to complete your login:"
-          }
+          ${actionCopy}
         </p>
         <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px 24px;text-align:center;margin:18px 0;">
           <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#64748b;margin-bottom:6px;">
