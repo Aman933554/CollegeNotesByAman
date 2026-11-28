@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { DEFAULT_ACADEMIC_CATALOG } from "@/lib/academic-catalog";
 import { getLocalDb, hydrateLocalResource } from "@/lib/local-db";
@@ -15,32 +15,40 @@ export default async function HomePage() {
   let recentNotes: ResourceItem[] = [];
   let recentPosts: CommunityPost[] = [];
   let resourceCount = 0;
+  let studentCount = 0;
 
   if (configured) {
     const supabase = await createClient();
+    const admin = createAdminClient();
     if (supabase) {
-      const [subRes, pyqCatRes, notesCatRes, resCountRes, postsRes] = await Promise.all([
-        supabase
-          .from("subjects")
-          .select("*")
-          .eq("is_active", true)
-          .order("code")
-          .limit(6),
-        supabase.from("resource_categories").select("id").eq("slug", "pyq").maybeSingle(),
-        supabase.from("resource_categories").select("id").eq("slug", "notes").maybeSingle(),
-        supabase
-          .from("resources")
-          .select("*", { count: "exact", head: true })
-          .eq("status", "approved"),
-        supabase
-          .from("community_posts")
-          .select("id,title,post_type,likes_count,comments_count,created_at,author:profiles!community_posts_user_id_fkey(full_name)")
-          .order("created_at", { ascending: false })
-          .limit(3),
-      ]);
+      const [subRes, pyqCatRes, notesCatRes, resCountRes, postsRes, studentCountRes] =
+        await Promise.all([
+          supabase
+            .from("subjects")
+            .select("*")
+            .eq("is_active", true)
+            .order("code")
+            .limit(6),
+          supabase.from("resource_categories").select("id").eq("slug", "pyq").maybeSingle(),
+          supabase.from("resource_categories").select("id").eq("slug", "notes").maybeSingle(),
+          supabase
+            .from("resources")
+            .select("*", { count: "exact", head: true })
+            .eq("status", "approved"),
+          supabase
+            .from("community_posts")
+            .select("id,title,post_type,likes_count,comments_count,created_at,author:profiles!community_posts_user_id_fkey(full_name)")
+            .order("created_at", { ascending: false })
+            .limit(3),
+          (admin ?? supabase)
+            .from("profiles")
+            .select("*", { count: "exact", head: true })
+            .eq("is_active", true),
+        ]);
 
       popularSubjects = (subRes.data as Subject[]) ?? [];
       resourceCount = resCountRes.count ?? 0;
+      studentCount = studentCountRes.count ?? 0;
       recentPosts = (postsRes.data as unknown as CommunityPost[]) ?? [];
 
       const [pyqsRes, notesRes] = await Promise.all([
@@ -82,6 +90,9 @@ export default async function HomePage() {
     const countRow = db
       .prepare("SELECT COUNT(*) as cnt FROM resources WHERE status = 'approved'")
       .get() as { cnt: number };
+    const studentRow = db
+      .prepare("SELECT COUNT(*) as cnt FROM profiles WHERE is_active = 1")
+      .get() as { cnt: number };
     const postRows = db
       .prepare(
         "SELECT id,title,post_type,likes_count,comments_count,created_at FROM community_posts ORDER BY created_at DESC LIMIT 3"
@@ -91,6 +102,7 @@ export default async function HomePage() {
     latestPyqs = pyqRows.map((r) => hydrateLocalResource(r, db));
     recentNotes = noteRows.map((r) => hydrateLocalResource(r, db));
     resourceCount = Number(countRow?.cnt ?? 0);
+    studentCount = Number(studentRow?.cnt ?? 0);
     recentPosts = postRows;
   }
 
@@ -123,6 +135,7 @@ export default async function HomePage() {
         recentNotes={recentNotes}
         recentPosts={recentPosts}
         resourceCount={resourceCount}
+        studentCount={studentCount}
       />
     </>
   );

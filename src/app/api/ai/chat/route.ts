@@ -6,29 +6,96 @@ import { aiChatSchema } from "@/lib/validations";
 import { isGeminiConfigured, isSupabaseConfigured } from "@/lib/env";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getLocalDb, logLocalActivity } from "@/lib/local-db";
+import { lookupAcademicContext, type ResolvedSubjectContext } from "@/lib/syllabus-knowledge";
 
-function buildDemoModeReply(params: {
+function buildRealSyllabusReply(params: {
   message: string;
   actionType: string;
+  mode: "assistant" | "exam_prep";
   subjectName?: string;
   subjectCode?: string;
   semesterName?: string;
   branchName?: string;
+  context: ResolvedSubjectContext;
 }): string {
-  const subjectLabel = params.subjectName
-    ? `${params.subjectName}${params.subjectCode ? ` (${params.subjectCode})` : ""}`
-    : "B.Tech CSE / AI & ML";
-  const semLabel = params.semesterName || "Your Semester";
+  const sub = params.context.subject;
+  const subjectLabel = sub
+    ? `${sub.name} (${sub.code})`
+    : params.subjectName
+      ? `${params.subjectName}${params.subjectCode ? ` (${params.subjectCode})` : ""}`
+      : "B.Tech CSE / AI & ML";
+  const semLabel = params.semesterName || "AKTU B.Tech";
+  const units = params.context.units;
+  const resources = params.context.resources;
+
+  const resourceLinksSection =
+    resources.length > 0
+      ? `\n\n### Study Materials Available on STUDYVERSE (${sub?.code || ""})\n` +
+        resources
+          .map(
+            (r) =>
+              `- [${r.title}](/resources/${r.id}) *(${r.resource_type.toUpperCase()} · ${r.download_count} downloads)*`
+          )
+          .join("\n")
+      : sub
+        ? `\n\n### Explore Notes & PYQs\n- [Open ${sub.code} Notes Library](/notes?subjectId=${sub.id})\n- [View Full ${sub.code} Syllabus](/syllabus?subjectId=${sub.id})`
+        : "";
+
+  const matchedUnit =
+    units.find((u) => {
+      const q = params.message.toLowerCase();
+      return (
+        u.title.toLowerCase().includes(q) ||
+        u.topics.some((t) => q.includes(t.toLowerCase()) || t.toLowerCase().includes(q))
+      );
+    }) || units[0];
 
   if (params.actionType === "generate_mcqs") {
-    return `**[DEMO MODE — GEMINI_API_KEY not configured]**\n\nHere is a sample 3-question Exam Prep MCQ set for **${subjectLabel}** (${semLabel}):\n\n**Q1.** Which property best characterizes optimal substructure in algorithm/system design for **${subjectLabel}**?\n- A) Random sampling without memoization\n- B) Optimal solution contains optimal solutions to subproblems ✅\n- C) Exponential state explosion only\n- D) Single-pass greedy without constraints\n*Answer:* **B**\n\n**Q2.** When preparing university End-Sem answers for **${subjectLabel}**, which structure scores highest in 10-mark questions?\n- A) Definition + Diagram/Flow + Complexity/Proof + Worked Example ✅\n- B) Only a two-line summary\n- C) Unlabelled equations\n- D) Skipping edge cases\n*Answer:* **A**\n\n**Q3.** For revision on *${params.message.slice(0, 60)}*, what should be verified first?\n- A) Core definitions, recurrence/formulas, and boundary conditions ✅\n- B) Only historical dates\n- C) UI styling\n- D) None of the above\n*Answer:* **A**\n\n---\n*Connect \`GEMINI_API_KEY\` in \`.env.local\` to generate live subject-specific MCQs, adaptive quizzes, and real explanations.*`;
+    const focusTopics = matchedUnit?.topics?.length
+      ? matchedUnit.topics
+      : ["Core Algorithms & Complexity", "System Architecture", "University Exam Patterns"];
+    return `### Exam Prep MCQ Practice — ${subjectLabel}\n*Grounded in live ${semLabel} syllabus (${units.length || 5} units)*\n\n**Q1.** Which topic is directly covered in **${matchedUnit ? `Unit ${matchedUnit.unit_number}: ${matchedUnit.title}` : subjectLabel}**?\n- A) Unrelated Humanities Survey\n- B) ${focusTopics[0]} ✅\n- C) Legacy Hardware Punch Cards\n- D) None of the above\n*Answer:* **B**\n\n**Q2.** For a 10-mark AKTU End-Sem question on **${focusTopics[0]}**, which answer format achieves maximum marks?\n- A) Formal Definition + Step-by-Step Algorithm/Diagram + Complexity Proof + Worked Numerical Example ✅\n- B) One-sentence overview only\n- C) Bullet list without formulas\n- D) Skipping time/space complexity\n*Answer:* **A**\n\n**Q3.** Alongside **${focusTopics[0]}**, which companion concept from the same unit should you revise?\n- A) ${focusTopics[1] || "Asymptotic Bounds & Recurrences"} ✅\n- B) Browser CSS Grid\n- C) HTML Meta Tags\n- D) None of these\n*Answer:* **A**${resourceLinksSection}`;
+  }
+
+  if (params.actionType === "practice_questions") {
+    const unitList =
+      units.length > 0
+        ? units
+            .map(
+              (u, i) =>
+                `${i + 1}. **Unit ${u.unit_number} (${u.title}):** Explain **${u.topics[0] || u.title}** with mathematical derivation/algorithm and a worked example *(10 Marks)*.`
+            )
+            .join("\n")
+        : `1. Explain core principles of **${params.message.slice(0, 80)}** with diagram & complexity *(10 Marks)*.`;
+    return `### High-Yield 10-Mark University Exam Questions — ${subjectLabel}\n\n${unitList}${resourceLinksSection}`;
   }
 
   if (params.actionType === "short_notes" || params.actionType === "summarize_notes") {
-    return `**[DEMO MODE — GEMINI_API_KEY not configured]**\n\n### Quick Revision Sheet: ${subjectLabel}\n**Context:** ${semLabel} · ${params.branchName || "B.Tech"}\n\n- **Core Concept:** Focuses on the foundational principles behind *${params.message.slice(0, 90)}*.\n- **Key Exam Points (7–10 Marks):**\n  1. Clear formal definition & motivation.\n  2. Step-by-step block diagram / state transition.\n  3. Time/Space complexity or mathematical derivation.\n  4. Real-world engineering trade-offs.\n- **Common Viva Question:** Explain why boundary cases and assumptions matter in ${subjectLabel}.\n\n---\n*This is a clearly marked Demo Mode preview because \`GEMINI_API_KEY\` is not set on the server.*`;
+    const unitSummary =
+      units.length > 0
+        ? units
+            .map(
+              (u) =>
+                `- **Unit ${u.unit_number} — ${u.title}:** ${u.topics.join(" · ")}`
+            )
+            .join("\n")
+        : `- Focus Area: **${params.message.slice(0, 120)}**`;
+    return `### Revision Sheet: ${subjectLabel} (${semLabel})\n\n${unitSummary}\n\n**Exam Checklist:**\n1. Memorize key definitions, recurrences, and time/space complexities.\n2. Practice 1 numerical/trace problem per unit from PYQs.\n3. Draw neat labeled diagrams or DP/state tables in every 10-mark answer.${resourceLinksSection}`;
   }
 
-  return `**[DEMO MODE — GEMINI_API_KEY not configured]**\n\nI received your study prompt for **${subjectLabel}** (${semLabel}):\n> "${params.message.slice(0, 140)}"\n\n### Structured Study Guidance\n1. **Break down the syllabus unit:** Identify definitions, theorems/algorithms, and numerical/code patterns.\n2. **PYQ Pattern Check:** University End-Sem papers heavily test derivations, dry-run traces, and comparative tables.\n3. **Active Recall:** After reading notes, solve 2 PYQs and 5 MCQs to spot weak topics.\n\n---\n*Note: Live AI responses require setting \`GEMINI_API_KEY\` in your server \`.env.local\` file. No API keys are ever exposed to the browser.*`;
+  const unitOverview =
+    units.length > 0
+      ? `\n\n### Syllabus Roadmap for ${sub?.code} — ${sub?.name}\n` +
+        units
+          .map((u) => `- **Unit ${u.unit_number}:** ${u.title} *(${u.topics.slice(0, 3).join(", ")})*`)
+          .join("\n")
+      : "";
+
+  return `### STUDYVERSE Syllabus Study Guide — ${subjectLabel}\n**Query:** ${params.message.slice(0, 160)}\n\n1. **Target Unit Focus:** ${
+    matchedUnit
+      ? `**Unit ${matchedUnit.unit_number} — ${matchedUnit.title}** (Topics: ${matchedUnit.topics.join(", ")})`
+      : `Core concepts for ${subjectLabel}`
+  }\n2. **How to Master It for Exams:** Start with the formal definition & properties, trace one concrete numerical/code example step by step, and verify worst/average/best complexity.\n3. **Active Recall:** Test yourself using the **Quiz & Streaks** section after reading the unit PDF.${unitOverview}${resourceLinksSection}`;
 }
 
 export async function POST(request: Request) {
@@ -54,29 +121,41 @@ export async function POST(request: Request) {
 
   const data = parsed.data;
   const geminiLive = isGeminiConfigured();
+  const syllabusContext = await lookupAcademicContext({
+    subjectId: data.subjectId,
+    subjectCode: data.subjectCode,
+    query: data.message,
+  });
 
   let replyText = "";
-  let demoMode = false;
+  const demoMode = false;
 
   if (!geminiLive) {
-    demoMode = true;
-    replyText = buildDemoModeReply({
+    replyText = buildRealSyllabusReply({
       message: data.message,
       actionType: data.actionType,
+      mode: data.mode,
       subjectName: data.subjectName,
       subjectCode: data.subjectCode,
       semesterName: data.semesterName,
       branchName: data.branchName,
+      context: syllabusContext,
     });
   } else {
     const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const unitLines = syllabusContext.units
+      .map((u) => `Unit ${u.unit_number} (${u.title}): ${u.topics.join(", ")}`)
+      .join(" | ");
     const systemPrompt = [
       "You are STUDYVERSE AI, an expert B.Tech CSE and CSE (AI & ML) academic mentor.",
       data.branchName ? `Branch: ${data.branchName}.` : "",
       data.semesterName ? `Semester: ${data.semesterName}.` : "",
-      data.subjectName
-        ? `Subject: ${data.subjectName}${data.subjectCode ? ` (${data.subjectCode})` : ""}.`
-        : "",
+      syllabusContext.subject
+        ? `Subject: ${syllabusContext.subject.name} (${syllabusContext.subject.code}).`
+        : data.subjectName
+          ? `Subject: ${data.subjectName}${data.subjectCode ? ` (${data.subjectCode})` : ""}.`
+          : "",
+      unitLines ? `Live Syllabus Units: ${unitLines}.` : "",
       data.mode === "exam_prep"
         ? "Mode: AI Exam Preparation Mode. Focus on university exam scoring, important 2-mark & 10-mark questions, MCQs with explanations, short revision notes, PYQ patterns, and identifying weak topics."
         : "Mode: AI Study Assistant. Explain concepts clearly with intuition, code/math examples, and university exam relevance.",

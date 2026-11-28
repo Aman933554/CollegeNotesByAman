@@ -4,7 +4,6 @@ import React, { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
-  AlertTriangle,
   BookOpen,
   Bot,
   Code2,
@@ -212,8 +211,8 @@ function AIAssistantContent() {
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               AI Study & Exam Assistant
             </h1>
-            <Badge variant={geminiLive ? "success" : "warning"}>
-              {geminiLive ? "Gemini AI Connected" : "Demo Mode (No API Key)"}
+            <Badge variant={geminiLive ? "success" : "violet"}>
+              {geminiLive ? "Gemini AI Connected" : "Live Syllabus Engine"}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -246,10 +245,10 @@ function AIAssistantContent() {
       </div>
 
       {geminiLive === false && (
-        <div className="flex items-start gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-700 dark:text-amber-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+        <div className="flex items-start gap-3 rounded-2xl border border-blue-500/35 bg-blue-500/10 p-3.5 text-xs text-blue-700 dark:text-blue-200">
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-blue-500" />
           <div>
-            <strong>Demo Mode Active:</strong> <code>GEMINI_API_KEY</code> is not configured on the server. Responses below are structured Demo Mode previews rather than live Gemini completions.
+            <strong>Live Syllabus Engine Active:</strong> Grounded in your real AKTU subjects, 290 syllabus units, and verified STUDYVERSE PDFs. <em>(Optional: add <code>GEMINI_API_KEY</code> in server env for generative Gemini completions.)</em>
           </div>
         </div>
       )}

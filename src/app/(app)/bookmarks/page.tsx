@@ -112,6 +112,28 @@ export default function BookmarksPage() {
         ))}
       </div>
 
+      {(data?.subjectBookmarks ?? []).length > 0 && (
+        <Card className="space-y-3 p-5">
+          <h2 className="text-sm font-bold">Bookmarked Subjects ({data?.subjectBookmarks.length})</h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {data?.subjectBookmarks.map((sb) => (
+              <div
+                key={sb.id}
+                className="flex items-center justify-between rounded-xl border border-slate-200/80 p-3 dark:border-slate-800"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-blue-500">{sb.subject?.code}</p>
+                  <p className="truncate text-sm font-semibold">{sb.subject?.name}</p>
+                </div>
+                <Link href={`/notes?subjectId=${sb.subject?.id}`}>
+                  <Button size="sm" variant="outline">Notes</Button>
+                </Link>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {isLoading ? (
         <Card className="p-8 text-center text-sm text-slate-500">Loading library...</Card>
       ) : bookmarks.length === 0 ? (
@@ -147,7 +169,7 @@ export default function BookmarksPage() {
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-slate-200/70 pt-3 dark:border-slate-800">
                 <Badge variant="violet">{b.collection_name}</Badge>
-                <Link href={`/notes?q=${encodeURIComponent(b.resource?.title || "")}`}>
+                <Link href={`/resources/${b.resource_id}`}>
                   <Button size="sm" variant="outline">
                     <Download className="h-3.5 w-3.5" /> Open
                   </Button>

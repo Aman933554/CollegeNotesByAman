@@ -109,6 +109,7 @@ export function LandingClient({
   recentNotes,
   recentPosts = [],
   resourceCount = 0,
+  studentCount = 0,
 }: {
   configured: boolean;
   popularSubjects: Subject[];
@@ -116,6 +117,7 @@ export function LandingClient({
   recentNotes: ResourceItem[];
   recentPosts?: CommunityPost[];
   resourceCount?: number;
+  studentCount?: number;
 }) {
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
@@ -287,9 +289,10 @@ export function LandingClient({
                 </Link>
               )}
             </div>
-            {resourceCount > 0 && (
+            {(resourceCount > 0 || studentCount > 0) && (
               <p className="text-xs font-medium text-blue-400">
-                {resourceCount} verified study resources available across CSE & AI/ML
+                {resourceCount} verified study resources
+                {studentCount > 0 ? ` · ${studentCount} registered students` : ""} across CSE &amp; AI/ML
               </p>
             )}
 

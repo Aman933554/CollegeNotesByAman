@@ -354,7 +354,7 @@ export async function POST(request: Request) {
         user_id: auth.ctx.userId,
         activity_type: challengeType,
         title: `Completed ${challengeType === "weekly_challenge" ? "Weekly Challenge" : "Daily Quiz"} (${score}/${total})`,
-        points_awarded: pointsAwarded,
+        points_earned: pointsAwarded,
       }),
     ]);
 
