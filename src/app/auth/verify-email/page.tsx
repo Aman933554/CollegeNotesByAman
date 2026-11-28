@@ -2,33 +2,90 @@
 
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { MailCheck, RefreshCw } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, MailCheck, RefreshCw, ShieldCheck } from "lucide-react";
 import { StudyverseLogo } from "@/components/brand/logo";
 import { BackButton } from "@/components/ui/back-button";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createClient } from "@/lib/supabase/client";
 import { useToast } from "@/components/providers/toast-provider";
+import { trackProductEvent } from "@/components/analytics/posthog-provider";
 
 function VerifyEmailContent() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const initialEmail = searchParams.get("email") || "";
   const [email, setEmail] = useState(initialEmail);
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
   const { toast } = useToast();
-  const supabase = createClient();
 
-  const handleResend = async () => {
-    if (!supabase) {
-      toast({
-        title: "Verification inactive in Local SQLite mode",
-        description: "Sign in directly with your registered email and password.",
-        variant: "info",
-      });
+  const handleVerifyCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) {
+      toast({ title: "Enter your registered email address", variant: "error" });
       return;
     }
+    if (!/^\d{6,8}$/.test(code.trim())) {
+      toast({ title: "Enter the 6-digit verification code from your email", variant: "error" });
+      return;
+    }
+
+    setVerifying(true);
+    try {
+      const pendingPassword =
+        typeof window !== "undefined" ? window.sessionStorage.getItem("sv_pending_verify_pw") : null;
+      const challengeToken =
+        typeof window !== "undefined" ? window.sessionStorage.getItem("sv_pending_otp_token") : null;
+      const delivery =
+        typeof window !== "undefined" ? window.sessionStorage.getItem("sv_pending_otp_delivery") : null;
+
+      const res = await fetch("/api/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purpose: "signup",
+          email: email.trim(),
+          code: code.trim(),
+          password: pendingPassword || undefined,
+          challengeToken: challengeToken || undefined,
+          delivery: delivery || undefined,
+        }),
+      });
+      const json = await res.json();
+
+      if (!res.ok) {
+        toast({ title: "Verification failed", description: json.error, variant: "error" });
+        return;
+      }
+
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem("sv_pending_verify_pw");
+        window.sessionStorage.removeItem("sv_pending_otp_token");
+        window.sessionStorage.removeItem("sv_pending_otp_delivery");
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["auth-profile"] });
+      trackProductEvent("signup_completed", { provider: "email" });
+      toast({
+        title: "Email verified & account activated!",
+        description: json.signedIn
+          ? "Welcome to STUDYVERSE! Completing your setup..."
+          : "You can now sign in with your verified email & password.",
+        variant: "success",
+      });
+      router.push(json.redirectTo || "/login?verified=1");
+      router.refresh();
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResend = async () => {
     if (!email.trim()) {
       toast({ title: "Enter your email address first", variant: "error" });
       return;
@@ -36,19 +93,27 @@ function VerifyEmailContent() {
 
     setResending(true);
     try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: email.trim(),
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-        },
+      const res = await fetch("/api/auth/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purpose: "signup",
+          email: email.trim(),
+          resend: true,
+        }),
       });
-      if (error) {
-        toast({ title: "Resend failed", description: error.message, variant: "error" });
+      const json = await res.json();
+      if (!res.ok) {
+        toast({ title: "Resend failed", description: json.error, variant: "error" });
       } else {
+        if (typeof window !== "undefined" && json.challengeToken) {
+          window.sessionStorage.setItem("sv_pending_otp_token", json.challengeToken);
+        }
         toast({
-          title: "Verification link resent!",
-          description: `Check ${email.trim()} inbox & Spam folder.`,
+          title: "Verification code resent!",
+          description: json.devCode
+            ? `Local dev mode code: ${json.devCode}`
+            : `Check ${email.trim()} inbox & Spam folder for the 6-digit code.`,
           variant: "success",
         });
       }
@@ -61,7 +126,7 @@ function VerifyEmailContent() {
     <div className="flex min-h-screen items-center justify-center bg-[var(--bg-primary)] px-4 py-12">
       <div className="w-full max-w-md space-y-5 text-center">
         <div className="flex items-center justify-between">
-          <BackButton fallbackHref="/login" />
+          <BackButton fallbackHref="/register" />
           <StudyverseLogo href="/" />
         </div>
         <Card className="space-y-4 p-6">
@@ -70,7 +135,7 @@ function VerifyEmailContent() {
           </div>
           <h1 className="text-xl font-bold">Verify Your Email to Activate Account</h1>
           <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            We sent a verification link{" "}
+            We sent a 6-digit verification code{" "}
             {email ? (
               <>
                 to <strong className="text-slate-900 dark:text-white">{email}</strong>
@@ -78,34 +143,60 @@ function VerifyEmailContent() {
             ) : (
               "to your registered email address"
             )}
-            . Click the link in your inbox (or Spam folder) to confirm your email before logging in.
+            . Enter the code below (check Inbox or Spam folder) to activate your account.
           </p>
 
-          <div className="space-y-2 pt-1 text-left">
+          <form onSubmit={handleVerifyCode} className="space-y-3 pt-1 text-left">
             {!initialEmail && (
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your registered email to resend..."
-              />
+              <div>
+                <label className="mb-1 block text-xs font-medium">Registered Email</label>
+                <Input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your registered email..."
+                />
+              </div>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="w-full"
-              onClick={handleResend}
-              disabled={resending}
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
-              {resending ? "Resending Verification Link..." : "Resend Verification Email"}
-            </Button>
-          </div>
+            <div>
+              <label className="mb-1 flex items-center gap-1.5 text-xs font-medium">
+                <ShieldCheck className="h-3.5 w-3.5 text-blue-500" />
+                6-Digit Verification Code
+              </label>
+              <Input
+                required
+                inputMode="numeric"
+                maxLength={8}
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                placeholder="Enter 6-digit code"
+                className="text-center font-mono text-lg tracking-[0.35em]"
+              />
+            </div>
 
-          <div className="flex justify-center gap-3 pt-2">
+            <Button type="submit" className="w-full" disabled={verifying}>
+              <CheckCircle2 className="h-4 w-4" />
+              {verifying ? "Verifying Code..." : "Verify Email & Activate Account"}
+            </Button>
+          </form>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full"
+            onClick={handleResend}
+            disabled={resending}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
+            {resending ? "Resending Code..." : "Resend Verification Code"}
+          </Button>
+
+          <div className="flex justify-center gap-3 pt-1">
             <Link href="/login">
-              <Button size="sm">Proceed to Login</Button>
+              <Button size="sm" variant="ghost">Back to Login</Button>
             </Link>
             <Link href="/">
               <Button size="sm" variant="outline">Back Home</Button>

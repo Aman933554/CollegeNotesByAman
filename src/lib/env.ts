@@ -33,6 +33,12 @@ export function isResendConfigured(): boolean {
   return Boolean(key && key.trim().length > 8);
 }
 
+export function isSmtpConfigured(): boolean {
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  return Boolean(user && user.trim().includes("@") && pass && pass.trim().length >= 8);
+}
+
 export function isPostHogConfigured(): boolean {
   const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
   return Boolean(key && key.trim().length > 8 && !key.includes("your-posthog"));

@@ -3,7 +3,6 @@
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Gift, UserPlus } from "lucide-react";
 import { AuthSplitShell } from "@/components/auth/auth-split-shell";
 import { Card } from "@/components/ui/card";
@@ -30,7 +29,6 @@ function getPasswordStrength(pw: string): { label: string; score: number; color:
 
 function RegisterFormContent() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const { data: catalog } = useAcademicCatalog();
@@ -91,81 +89,50 @@ function RegisterFormContent() {
 
     setLoading(true);
     try {
-      if (!supabase) {
-        // Local SQLite Real Database Registration
-        const res = await fetch("/api/auth/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
-        });
-        const json = await res.json();
-        if (!res.ok) {
-          toast({ title: "Registration failed", description: json.error, variant: "error" });
-          return;
-        }
-        await queryClient.invalidateQueries({ queryKey: ["auth-profile"] });
-        trackProductEvent("signup_completed", { provider: "email", hasReferral: Boolean(form.referralCode) });
-        toast({
-          title: "Account created!",
-          description: "Complete your 7-step personalized onboarding.",
-          variant: "success",
-        });
-        router.push("/onboarding");
-        router.refresh();
-        return;
-      }
-
-      const { data, error } = await supabase.auth.signUp({
-        email: form.email,
-        password: form.password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
-          data: {
-            full_name: form.fullName,
-            college_name: form.collegeName,
-            university: form.university,
-            state: form.state,
-            branch_id: form.branchId,
-            academic_year_id: form.academicYearId,
-            semester_id: form.semesterId,
-            referred_by_code: form.referralCode.trim().toUpperCase(),
-            terms_accepted: "true",
-          },
-        },
+      const res = await fetch("/api/auth/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purpose: "signup",
+          ...form,
+        }),
       });
+      const json = await res.json();
 
-      if (error) {
-        toast({ title: "Registration failed", description: error.message, variant: "error" });
-        return;
-      }
-
-      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      if (!res.ok) {
+        const msg = String(json.error || "Registration failed");
         toast({
-          title: "Email already registered",
-          description: "An account with this email already exists. Please sign in or reset your password.",
-          variant: "info",
+          title: msg.toLowerCase().includes("already exists")
+            ? "Email already registered"
+            : "Registration failed",
+          description: msg,
+          variant: msg.toLowerCase().includes("already exists") ? "info" : "error",
         });
         return;
       }
 
-      if (data.session) {
-        await queryClient.invalidateQueries({ queryKey: ["auth-profile"] });
-        trackProductEvent("signup_completed", { provider: "email", hasReferral: Boolean(form.referralCode) });
-        toast({
-          title: "Account created!",
-          description: "Let's complete your personalized onboarding.",
-          variant: "success",
-        });
-        router.push("/onboarding");
-      } else {
-        trackProductEvent("signup_verification_sent", { provider: "email" });
-        toast({
-          title: "Verification email sent!",
-          description: "Check your inbox and click the verification link to activate login.",
-          variant: "success",
-        });
-        router.push(`/auth/verify-email?email=${encodeURIComponent(form.email)}`);
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("sv_pending_verify_pw", form.password);
+        if (json.challengeToken) {
+          window.sessionStorage.setItem("sv_pending_otp_token", json.challengeToken);
+        }
+        if (json.delivery) {
+          window.sessionStorage.setItem("sv_pending_otp_delivery", String(json.delivery));
+        }
       }
+
+      trackProductEvent("signup_verification_sent", {
+        provider: "email",
+        delivery: json.delivery || "smtp",
+      });
+      toast({
+        title: "Verification code sent!",
+        description: json.devCode
+          ? `Local dev mode code: ${json.devCode}`
+          : `Enter the 6-digit code sent to ${form.email} to activate your account.`,
+        variant: "success",
+      });
+      router.push(`/auth/verify-email?email=${encodeURIComponent(form.email)}&purpose=signup`);
     } finally {
       setLoading(false);
     }

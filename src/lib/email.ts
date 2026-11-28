@@ -1,9 +1,175 @@
-import { isResendConfigured } from "@/lib/env";
+import net from "node:net";
+import tls from "node:tls";
+import { randomUUID } from "node:crypto";
+import { isResendConfigured, isSmtpConfigured } from "@/lib/env";
 
-interface EmailSendResult {
+export interface EmailSendResult {
   sent: boolean;
-  provider: "resend" | "unconfigured";
+  provider: "smtp" | "resend" | "unconfigured";
   error?: string;
+}
+
+function wrapBase64(input: string): string {
+  const b64 = Buffer.from(input, "utf8").toString("base64");
+  return b64.match(/.{1,76}/g)?.join("\r\n") ?? b64;
+}
+
+function encodeMimeHeader(value: string): string {
+  return /[^\x20-\x7E]/.test(value)
+    ? `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`
+    : value;
+}
+
+function extractAddress(fromHeader: string): string {
+  const match = fromHeader.match(/<([^>]+)>/);
+  return (match?.[1] || fromHeader).trim();
+}
+
+async function sendViaSmtp(params: {
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<EmailSendResult> {
+  if (!isSmtpConfigured()) {
+    return { sent: false, provider: "unconfigured" };
+  }
+
+  const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
+  const port = Number(process.env.SMTP_PORT || 465);
+  const user = process.env.SMTP_USER!.trim();
+  const pass = process.env.SMTP_PASS!.trim();
+  const fromHeader = process.env.SMTP_FROM?.trim() || `STUDYVERSE <${user}>`;
+  const envelopeFrom = extractAddress(fromHeader);
+  const toAddress = extractAddress(params.to);
+
+  const mimeBody = [
+    `From: ${fromHeader}`,
+    `To: <${toAddress}>`,
+    `Subject: ${encodeMimeHeader(params.subject)}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${randomUUID()}@studyverse.app>`,
+    "MIME-Version: 1.0",
+    "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    wrapBase64(params.html),
+    ".",
+    "",
+  ].join("\r\n");
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result: EmailSendResult) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+
+    const useDirectTls = port === 465;
+    let socket: net.Socket | tls.TLSSocket = useDirectTls
+      ? tls.connect({ host, port, servername: host })
+      : net.connect({ host, port });
+
+    let step:
+      | "greeting"
+      | "ehlo"
+      | "starttls"
+      | "ehlo_tls"
+      | "auth"
+      | "auth_user"
+      | "auth_pass"
+      | "mail_from"
+      | "rcpt_to"
+      | "data"
+      | "body" = "greeting";
+    let buffer = "";
+
+    const fail = (message: string) => {
+      try {
+        socket.destroy();
+      } catch {
+        // ignore
+      }
+      finish({ sent: false, provider: "smtp", error: message });
+    };
+
+    const handleLineBlock = (block: string) => {
+      const lines = block
+        .split(/\r?\n/)
+        .map((l) => l.trimEnd())
+        .filter(Boolean);
+      const lastLine = lines[lines.length - 1];
+      if (!lastLine || /^\d{3}-/.test(lastLine)) {
+        return; // Wait for final SMTP status line (`XXX ...`)
+      }
+      buffer = "";
+
+      const code = Number(lastLine.slice(0, 3));
+      if (code >= 400) {
+        fail(`SMTP ${lastLine}`);
+        return;
+      }
+
+      if (step === "greeting" && code === 220) {
+        step = "ehlo";
+        socket.write("EHLO studyverse.app\r\n");
+      } else if (step === "ehlo" && code === 250) {
+        if (!useDirectTls) {
+          step = "starttls";
+          socket.write("STARTTLS\r\n");
+        } else {
+          step = "auth";
+          socket.write("AUTH LOGIN\r\n");
+        }
+      } else if (step === "starttls" && code === 220) {
+        step = "ehlo_tls";
+        socket.removeAllListeners("data");
+        const tlsSocket = tls.connect({ socket, servername: host }, () => {
+          tlsSocket.write("EHLO studyverse.app\r\n");
+        });
+        tlsSocket.setTimeout(12_000);
+        tlsSocket.on("timeout", () => fail("SMTP TLS timed out"));
+        tlsSocket.on("error", (err) => fail(err.message));
+        tlsSocket.on("data", onData);
+        socket = tlsSocket;
+      } else if (step === "ehlo_tls" && code === 250) {
+        step = "auth";
+        socket.write("AUTH LOGIN\r\n");
+      } else if (step === "auth" && code === 334) {
+        step = "auth_user";
+        socket.write(`${Buffer.from(user, "utf8").toString("base64")}\r\n`);
+      } else if (step === "auth_user" && code === 334) {
+        step = "auth_pass";
+        socket.write(`${Buffer.from(pass, "utf8").toString("base64")}\r\n`);
+      } else if (step === "auth_pass" && code === 235) {
+        step = "mail_from";
+        socket.write(`MAIL FROM:<${envelopeFrom}>\r\n`);
+      } else if (step === "mail_from" && code === 250) {
+        step = "rcpt_to";
+        socket.write(`RCPT TO:<${toAddress}>\r\n`);
+      } else if (step === "rcpt_to" && code === 250) {
+        step = "data";
+        socket.write("DATA\r\n");
+      } else if (step === "data" && code === 354) {
+        step = "body";
+        socket.write(mimeBody);
+      } else if (step === "body" && code === 250) {
+        socket.end("QUIT\r\n");
+        finish({ sent: true, provider: "smtp" });
+      }
+    };
+
+    const onData = (chunk: Buffer) => {
+      buffer += chunk.toString("utf8");
+      if (!buffer.endsWith("\n")) return;
+      handleLineBlock(buffer);
+    };
+
+    socket.setTimeout(12_000);
+    socket.on("timeout", () => fail("SMTP connection timed out"));
+    socket.on("error", (err) => fail(err.message));
+    socket.on("data", onData);
+  });
 }
 
 async function sendViaResend(params: {
@@ -45,16 +211,90 @@ async function sendViaResend(params: {
   }
 }
 
+async function deliverEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<EmailSendResult> {
+  if (isSmtpConfigured()) {
+    const smtpRes = await sendViaSmtp(params);
+    if (smtpRes.sent) return smtpRes;
+    if (isResendConfigured()) {
+      return sendViaResend(params);
+    }
+    return smtpRes;
+  }
+
+  return sendViaResend(params);
+}
+
+export async function sendVerificationOtpEmail(params: {
+  to: string;
+  fullName?: string;
+  otp: string;
+  purpose: "signup" | "login";
+  verifyPageUrl?: string;
+}): Promise<EmailSendResult> {
+  const isSignup = params.purpose === "signup";
+  const greetingName = params.fullName?.trim() || "Student";
+  const subject = isSignup
+    ? `${params.otp} is your STUDYVERSE Account Verification Code`
+    : `${params.otp} is your STUDYVERSE Login Verification Code`;
+
+  return deliverEmail({
+    to: params.to,
+    subject,
+    html: `
+      <div style="font-family:Inter,Arial,sans-serif;background:#060a17;color:#f8fafc;padding:32px;border-radius:16px;max-width:540px;margin:0 auto;">
+        <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;color:#60a5fa;text-transform:uppercase;margin-bottom:8px;">
+          STUDYVERSE Security
+        </div>
+        <h1 style="margin:0 0 12px;font-size:22px;color:#ffffff;">
+          ${isSignup ? "Verify Your Email to Activate Account" : "Confirm Your Sign-In"}
+        </h1>
+        <p style="margin:0 0 20px;color:#cbd5e1;font-size:14px;line-height:1.6;">
+          Hi ${greetingName},<br/>
+          ${
+            isSignup
+              ? "Use the 6-digit One-Time Verification Password below to verify your email address and activate your STUDYVERSE account:"
+              : "Use the 6-digit One-Time Verification Password below to finish logging into your STUDYVERSE account:"
+          }
+        </p>
+        <div style="background:#0f172a;border:1px solid #1d4ed8;border-radius:12px;padding:18px 24px;text-align:center;margin:20px 0;">
+          <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">
+            Verification Code (Valid for 10 mins)
+          </div>
+          <div style="font-family:Consolas,Monaco,monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#60a5fa;">
+            ${params.otp}
+          </div>
+        </div>
+        ${
+          params.verifyPageUrl
+            ? `<div style="text-align:center;margin:20px 0;">
+                <a href="${params.verifyPageUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;">
+                  Enter Code on STUDYVERSE →
+                </a>
+              </div>`
+            : ""
+        }
+        <p style="margin:20px 0 0;color:#64748b;font-size:12px;line-height:1.5;">
+          If you did not request this verification, you can safely ignore this email. Never share this code with anyone.
+        </p>
+      </div>
+    `,
+  });
+}
+
 export async function sendWelcomeEmail(to: string, fullName: string, referralCode?: string | null) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  return sendViaResend({
+  return deliverEmail({
     to,
     subject: "Welcome to STUDYVERSE — Your B.Tech Learning Ecosystem",
     html: `
       <div style="font-family:Inter,Arial,sans-serif;background:#060a17;color:#f8fafc;padding:32px;border-radius:16px;">
         <h1 style="margin:0;color:#60a5fa;">Welcome to STUDYVERSE, ${fullName}!</h1>
         <p style="color:#cbd5e1;line-height:1.6;">
-          Your student profile is ready. Explore unit-wise notes, PYQs, practical files, syllabus breakdowns, and AI Exam Prep Mode.
+          Your student profile is verified and ready. Explore unit-wise notes, PYQs, practical files, syllabus breakdowns, and AI Exam Prep Mode.
         </p>
         ${
           referralCode
@@ -74,7 +314,7 @@ export async function sendWelcomeEmail(to: string, fullName: string, referralCod
 
 export async function sendAnnouncementEmail(to: string, title: string, content: string) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  return sendViaResend({
+  return deliverEmail({
     to,
     subject: `[STUDYVERSE Announcement] ${title}`,
     html: `
