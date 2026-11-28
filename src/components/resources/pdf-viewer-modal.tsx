@@ -96,6 +96,9 @@ export function PdfViewerModal({
     async function renderPdf() {
       if (!open || !detail?.previewUrl || !canvasRef.current) return;
       if (resource?.mime_type !== "application/pdf") return;
+      if (detail.previewUrl.includes("drive.google.com") || detail.previewUrl.includes("drive.usercontent.google.com")) {
+        return;
+      }
 
       try {
         setPdfError(null);
@@ -283,6 +286,18 @@ export function PdfViewerModal({
               <div className="flex h-64 items-center justify-center text-sm text-slate-400">
                 Loading preview...
               </div>
+            ) : detail?.previewUrl && (detail.previewUrl.includes("drive.google.com") || detail.previewUrl.includes("drive.usercontent.google.com")) ? (
+              (() => {
+                const driveId = detail.previewUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/)?.[1];
+                return driveId ? (
+                  <iframe
+                    src={`https://drive.google.com/file/d/${driveId}/preview`}
+                    className="h-[52vh] w-full rounded-xl border-0"
+                    allow="autoplay"
+                    title={resource.title}
+                  />
+                ) : null;
+              })()
             ) : detail?.previewUrl && resource.mime_type === "application/pdf" && !pdfError ? (
               <canvas ref={canvasRef} className="max-w-full rounded-lg shadow-2xl" />
             ) : detail?.previewUrl ? (
