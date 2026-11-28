@@ -128,6 +128,10 @@ export function LandingClient({
     message: "",
   });
   const [sendingSupport, setSendingSupport] = useState(false);
+  const [supportSubmitted, setSupportSubmitted] = useState(false);
+
+  const resolvedSupportName = supportForm.name || profile?.full_name || "";
+  const resolvedSupportEmail = supportForm.email || profile?.email || "";
 
   const handleSupportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +140,12 @@ export function LandingClient({
       const res = await fetch("/api/support", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(supportForm),
+        body: JSON.stringify({
+          name: resolvedSupportName,
+          email: resolvedSupportEmail,
+          subject: supportForm.subject,
+          message: supportForm.message,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -144,11 +153,17 @@ export function LandingClient({
         return;
       }
       toast({
-        title: "Message sent!",
-        description: "Our team will review your feedback shortly.",
+        title: "Feedback submitted!",
+        description: "Thank you — our team has received your feedback.",
         variant: "success",
       });
-      setSupportForm({ name: "", email: "", subject: "", message: "" });
+      setSupportSubmitted(true);
+      setSupportForm({
+        name: profile?.full_name || "",
+        email: profile?.email || "",
+        subject: "",
+        message: "",
+      });
     } finally {
       setSendingSupport(false);
     }
@@ -721,40 +736,65 @@ export function LandingClient({
           <Card className="p-6">
             <div className="mb-4 flex items-center gap-2">
               <Mail className="h-5 w-5 text-blue-500" />
-              <h3 className="text-lg font-bold">Contact Support & Feedback</h3>
+              <h3 className="text-lg font-bold">Contact Support &amp; Feedback</h3>
             </div>
-            <form onSubmit={handleSupportSubmit} className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input
-                  required
-                  value={supportForm.name}
-                  onChange={(e) => setSupportForm({ ...supportForm, name: e.target.value })}
-                  placeholder="Your Name"
-                />
-                <Input
-                  required
-                  type="email"
-                  value={supportForm.email}
-                  onChange={(e) => setSupportForm({ ...supportForm, email: e.target.value })}
-                  placeholder="Email Address"
-                />
+            {supportSubmitted ? (
+              <div className="space-y-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-5 text-center">
+                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500" />
+                <div>
+                  <p className="text-sm font-bold text-emerald-600 dark:text-emerald-300">
+                    Thank you! Your feedback has been sent.
+                  </p>
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                    We appreciate your message and our team will review it shortly.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSupportSubmitted(false)}
+                >
+                  Send Another Feedback
+                </Button>
               </div>
-              <Input
-                required
-                value={supportForm.subject}
-                onChange={(e) => setSupportForm({ ...supportForm, subject: e.target.value })}
-                placeholder="Subject (e.g. Request for AKTU Sem 5 Notes)"
-              />
-              <Textarea
-                required
-                value={supportForm.message}
-                onChange={(e) => setSupportForm({ ...supportForm, message: e.target.value })}
-                placeholder="Share feedback, report an issue, or request a subject..."
-              />
-              <Button type="submit" disabled={sendingSupport} className="w-full">
-                {sendingSupport ? "Sending..." : "Send Message"}
-              </Button>
-            </form>
+            ) : (
+              <form onSubmit={handleSupportSubmit} className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Input
+                    required
+                    minLength={2}
+                    value={resolvedSupportName}
+                    onChange={(e) => setSupportForm({ ...supportForm, name: e.target.value })}
+                    placeholder="Your Name"
+                  />
+                  <Input
+                    required
+                    type="email"
+                    value={resolvedSupportEmail}
+                    onChange={(e) => setSupportForm({ ...supportForm, email: e.target.value })}
+                    placeholder="Email Address"
+                  />
+                </div>
+                <Input
+                  required
+                  minLength={2}
+                  value={supportForm.subject}
+                  onChange={(e) => setSupportForm({ ...supportForm, subject: e.target.value })}
+                  placeholder="Subject (e.g. DAA Notes, Suggestion, Issue)"
+                />
+                <Textarea
+                  required
+                  minLength={2}
+                  value={supportForm.message}
+                  onChange={(e) => setSupportForm({ ...supportForm, message: e.target.value })}
+                  placeholder="Share feedback, report an issue, or request a subject..."
+                />
+                <Button type="submit" disabled={sendingSupport} className="w-full">
+                  {sendingSupport ? "Sending..." : "Send Message"}
+                </Button>
+              </form>
+            )}
           </Card>
         </div>
       </section>

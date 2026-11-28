@@ -132,8 +132,8 @@ export const aiChatSchema = z.object({
 });
 
 export const supportMessageSchema = z.object({
-  name: z.string().min(2).max(100),
-  email: z.string().email(),
-  subject: z.string().min(3).max(150),
-  message: z.string().min(10).max(2000),
+  name: z.string().trim().min(2, "Enter your name (at least 2 characters)").max(100),
+  email: z.string().trim().email("Enter a valid email address"),
+  subject: z.string().trim().min(2, "Enter a subject (at least 2 characters)").max(150),
+  message: z.string().trim().min(2, "Enter your feedback message (at least 2 characters)").max(2000),
 });

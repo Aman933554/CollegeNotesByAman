@@ -221,6 +221,34 @@ export default function AdminDashboardPage() {
     enabled: tab === "reports",
   });
 
+  const { data: supportData, refetch: refetchSupport } = useQuery<{
+    messages: Array<{
+      id: string;
+      name: string;
+      email: string;
+      subject: string;
+      message: string;
+      status: string;
+      created_at: string;
+    }>;
+  }>({
+    queryKey: ["admin-support-messages"],
+    queryFn: () => fetch("/api/support").then((r) => r.json()),
+    enabled: tab === "reports",
+  });
+
+  const updateSupportStatus = async (id: string, status: "open" | "resolved") => {
+    const res = await fetch("/api/support", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    if (res.ok) {
+      toast({ title: `Feedback marked ${status}`, variant: "success" });
+      refetchSupport();
+    }
+  };
+
   if (overviewErr) {
     return (
       <Card className="p-8 text-center">
@@ -679,7 +707,8 @@ export default function AdminDashboardPage() {
 
       {/* TAB 6: REPORTS & ANNOUNCEMENTS */}
       {tab === "reports" && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <div className="grid gap-6 lg:grid-cols-2">
           <Card className="space-y-3 p-5">
             <h2 className="text-base font-bold">Reported Resources</h2>
             {(reportsData?.reports ?? []).length === 0 ? (
@@ -766,6 +795,59 @@ export default function AdminDashboardPage() {
               </label>
               <Button type="submit">Publish Announcement</Button>
             </form>
+          </Card>
+          </div>
+
+          <Card className="space-y-3 p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                <CheckCircle2 className="h-4 w-4 text-blue-500" /> Student Support &amp; Feedback
+              </h2>
+              <Badge variant="neutral">{supportData?.messages?.length ?? 0} total</Badge>
+            </div>
+            {(supportData?.messages ?? []).length === 0 ? (
+              <p className="text-xs text-slate-500">No feedback messages submitted yet.</p>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2">
+                {(supportData?.messages ?? []).map((msg) => (
+                  <div
+                    key={msg.id}
+                    className="rounded-xl border border-slate-200/80 p-3.5 dark:border-slate-800"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold">{msg.subject}</p>
+                      <Badge variant={msg.status === "open" ? "warning" : "success"}>
+                        {msg.status}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {msg.name} ({msg.email}) · {formatDate(msg.created_at)}
+                    </p>
+                    <p className="mt-2 whitespace-pre-wrap text-xs text-slate-700 dark:text-slate-300">
+                      {msg.message}
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      {msg.status === "open" ? (
+                        <Button
+                          size="sm"
+                          onClick={() => updateSupportStatus(msg.id, "resolved")}
+                        >
+                          Mark Resolved
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => updateSupportStatus(msg.id, "open")}
+                        >
+                          Reopen
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Card>
         </div>
       )}

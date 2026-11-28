@@ -380,3 +380,64 @@ export async function sendAnnouncementEmail(to: string, title: string, content: 
     `,
   });
 }
+
+export async function sendFeedbackNotificationEmails(params: {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}) {
+  const adminEmail = extractAddress(
+    process.env.SUPPORT_NOTIFY_EMAIL || process.env.SMTP_FROM || process.env.EMAIL_FROM || ""
+  );
+  const safeName = params.name.replace(/[<>]/g, "");
+  const safeSubject = params.subject.replace(/[<>]/g, "");
+  const safeMessage = params.message.replace(/[<>]/g, "").replace(/\n/g, "<br/>");
+
+  const tasks: Promise<EmailSendResult>[] = [];
+
+  if (adminEmail && adminEmail.includes("@")) {
+    tasks.push(
+      deliverEmail({
+        to: adminEmail,
+        subject: `[STUDYVERSE Feedback] ${safeSubject} — from ${safeName}`,
+        text: `New Feedback / Support Message\nFrom: ${params.name} (${params.email})\nSubject: ${params.subject}\n\n${params.message}`,
+        html: `
+          <div style="font-family:Inter,Arial,sans-serif;background:#ffffff;color:#0f172a;padding:24px;border:1px solid #e2e8f0;border-radius:12px;max-width:540px;">
+            <h2 style="margin:0 0 12px;color:#1d4ed8;">New Student Feedback &amp; Support Message</h2>
+            <p style="margin:0 0 6px;font-size:14px;"><strong>Name:</strong> ${safeName}</p>
+            <p style="margin:0 0 6px;font-size:14px;"><strong>Email:</strong> ${params.email}</p>
+            <p style="margin:0 0 12px;font-size:14px;"><strong>Subject:</strong> ${safeSubject}</p>
+            <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:14px;font-size:14px;color:#334155;">
+              ${safeMessage}
+            </div>
+          </div>
+        `,
+      })
+    );
+  }
+
+  tasks.push(
+    deliverEmail({
+      to: params.email,
+      subject: `Thanks for your feedback — ${safeSubject} | STUDYVERSE`,
+      text: `Hi ${params.name},\n\nThank you for sending your feedback ("${params.subject}") to STUDYVERSE. Our team has received your message and will review it shortly.\n\n- Team STUDYVERSE`,
+      html: `
+        <div style="font-family:Inter,Arial,sans-serif;background:#ffffff;color:#0f172a;padding:24px;border:1px solid #e2e8f0;border-radius:12px;max-width:540px;">
+          <div style="font-size:12px;font-weight:700;letter-spacing:1.2px;color:#2563eb;text-transform:uppercase;margin-bottom:6px;">
+            STUDYVERSE Support
+          </div>
+          <h2 style="margin:0 0 10px;font-size:19px;">Thanks for your feedback, ${safeName}!</h2>
+          <p style="margin:0 0 14px;font-size:14px;color:#334155;line-height:1.6;">
+            We received your message regarding <strong>${safeSubject}</strong>. Our team reviews every student suggestion and issue report.
+          </p>
+          <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;font-size:13px;color:#475569;">
+            ${safeMessage}
+          </div>
+        </div>
+      `,
+    })
+  );
+
+  await Promise.allSettled(tasks);
+}
