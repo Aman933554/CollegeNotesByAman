@@ -18,7 +18,10 @@ function VerifyEmailContent() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const initialEmail = searchParams.get("email") || "";
+  const initialDelivery = searchParams.get("delivery") || "smtp";
   const [email, setEmail] = useState(initialEmail);
+  const [delivery, setDelivery] = useState(initialDelivery);
+  const [alreadyVerified, setAlreadyVerified] = useState(false);
   const [code, setCode] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
@@ -104,16 +107,32 @@ function VerifyEmailContent() {
       });
       const json = await res.json();
       if (!res.ok) {
-        toast({ title: "Resend failed", description: json.error, variant: "error" });
+        const msg = String(json.error || "Resend failed");
+        if (msg.toLowerCase().includes("already verified")) {
+          setAlreadyVerified(true);
+          toast({
+            title: "Email already verified!",
+            description: "Your account is active. Click Sign In to receive your login OTP.",
+            variant: "success",
+          });
+          return;
+        }
+        toast({ title: "Resend failed", description: msg, variant: "error" });
       } else {
+        if (json.delivery) setDelivery(String(json.delivery));
         if (typeof window !== "undefined" && json.challengeToken) {
           window.sessionStorage.setItem("sv_pending_otp_token", json.challengeToken);
         }
         toast({
-          title: "Verification code resent!",
+          title:
+            json.delivery === "supabase"
+              ? "Verification email resent!"
+              : "Verification code resent!",
           description: json.devCode
             ? `Local dev mode code: ${json.devCode}`
-            : `Check ${email.trim()} inbox & Spam folder for the 6-digit code.`,
+            : json.delivery === "supabase"
+              ? `Check ${email.trim()} inbox & Spam folder for the verification link.`
+              : `Check ${email.trim()} inbox & Spam folder for the 6-digit code.`,
           variant: "success",
         });
       }
@@ -133,66 +152,89 @@ function VerifyEmailContent() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-500">
             <MailCheck className="h-6 w-6" />
           </div>
-          <h1 className="text-xl font-bold">Verify Your Email to Activate Account</h1>
-          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            We sent a 6-digit verification code{" "}
-            {email ? (
-              <>
-                to <strong className="text-slate-900 dark:text-white">{email}</strong>
-              </>
-            ) : (
-              "to your registered email address"
-            )}
-            . Enter the code below (check Inbox or Spam folder) to activate your account.
-          </p>
-
-          <form onSubmit={handleVerifyCode} className="space-y-3 pt-1 text-left">
-            {!initialEmail && (
-              <div>
-                <label className="mb-1 block text-xs font-medium">Registered Email</label>
-                <Input
-                  required
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your registered email..."
-                />
-              </div>
-            )}
-            <div>
-              <label className="mb-1 flex items-center gap-1.5 text-xs font-medium">
-                <ShieldCheck className="h-3.5 w-3.5 text-blue-500" />
-                6-Digit Verification Code
-              </label>
-              <Input
-                required
-                inputMode="numeric"
-                maxLength={8}
-                autoFocus
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                placeholder="Enter 6-digit code"
-                className="text-center font-mono text-lg tracking-[0.35em]"
-              />
+          <h1 className="text-xl font-bold">
+            {alreadyVerified ? "Email Already Verified!" : "Verify Your Email to Activate Account"}
+          </h1>
+          {alreadyVerified ? (
+            <div className="space-y-4">
+              <p className="text-xs leading-relaxed text-emerald-600 dark:text-emerald-300">
+                <strong>{email}</strong> is already verified and active! Sign in with your email &amp; password to continue.
+              </p>
+              <Link href="/login?verified=1" className="block">
+                <Button className="w-full">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Proceed to Login
+                </Button>
+              </Link>
             </div>
+          ) : (
+            <>
+              <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                {delivery === "supabase"
+                  ? "We sent a confirmation link"
+                  : "We sent a 6-digit verification code"}{" "}
+                {email ? (
+                  <>
+                    to <strong className="text-slate-900 dark:text-white">{email}</strong>
+                  </>
+                ) : (
+                  "to your registered email address"
+                )}
+                .{" "}
+                {delivery === "supabase"
+                  ? "Click the link in your inbox (or Spam folder), or enter the 8-digit code below if included."
+                  : "Enter the code below (check Inbox or Spam folder) to activate your account."}
+              </p>
 
-            <Button type="submit" className="w-full" disabled={verifying}>
-              <CheckCircle2 className="h-4 w-4" />
-              {verifying ? "Verifying Code..." : "Verify Email & Activate Account"}
-            </Button>
-          </form>
+              <form onSubmit={handleVerifyCode} className="space-y-3 pt-1 text-left">
+                {!initialEmail && (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium">Registered Email</label>
+                    <Input
+                      required
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="Enter your registered email..."
+                    />
+                  </div>
+                )}
+                <div>
+                  <label className="mb-1 flex items-center gap-1.5 text-xs font-medium">
+                    <ShieldCheck className="h-3.5 w-3.5 text-blue-500" />
+                    6-Digit Verification Code
+                  </label>
+                  <Input
+                    required
+                    inputMode="numeric"
+                    maxLength={8}
+                    autoFocus
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder="Enter 6-digit code"
+                    className="text-center font-mono text-lg tracking-[0.35em]"
+                  />
+                </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={handleResend}
-            disabled={resending}
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
-            {resending ? "Resending Code..." : "Resend Verification Code"}
-          </Button>
+                <Button type="submit" className="w-full" disabled={verifying}>
+                  <CheckCircle2 className="h-4 w-4" />
+                  {verifying ? "Verifying Code..." : "Verify Email & Activate Account"}
+                </Button>
+              </form>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={handleResend}
+                disabled={resending}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${resending ? "animate-spin" : ""}`} />
+                {resending ? "Resending Code..." : "Resend Verification Code"}
+              </Button>
+            </>
+          )}
 
           <div className="flex justify-center gap-3 pt-1">
             <Link href="/login">

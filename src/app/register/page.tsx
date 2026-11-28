@@ -126,13 +126,22 @@ function RegisterFormContent() {
         delivery: json.delivery || "smtp",
       });
       toast({
-        title: "Verification code sent!",
+        title:
+          json.delivery === "supabase"
+            ? "Verification link sent!"
+            : "Verification code sent!",
         description: json.devCode
           ? `Local dev mode code: ${json.devCode}`
-          : `Enter the 6-digit code sent to ${form.email} to activate your account.`,
+          : json.delivery === "supabase"
+            ? `Click the confirmation link sent to ${form.email} (or check Spam).`
+            : `Enter the 6-digit code sent to ${form.email} to activate your account.`,
         variant: "success",
       });
-      router.push(`/auth/verify-email?email=${encodeURIComponent(form.email)}&purpose=signup`);
+      router.push(
+        `/auth/verify-email?email=${encodeURIComponent(form.email)}&purpose=signup&delivery=${encodeURIComponent(
+          String(json.delivery || "smtp")
+        )}`
+      );
     } finally {
       setLoading(false);
     }

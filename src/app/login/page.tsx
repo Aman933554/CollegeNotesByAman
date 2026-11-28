@@ -366,7 +366,10 @@ function LoginFormContent() {
         ) : (
           <form onSubmit={handleVerifyLoginOtp} className="space-y-4">
             <div className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300">
-              Password verified for <strong>{email}</strong>. Enter the 6-digit verification code sent to your inbox (or Spam folder).
+              Password verified for <strong>{email}</strong>.{" "}
+              {deliveryMethod === "supabase"
+                ? "Enter the OTP code sent to your inbox (check Spam folder too)."
+                : "Enter the 6-digit verification code sent to your inbox (or Spam folder)."}
             </div>
 
             <div>
