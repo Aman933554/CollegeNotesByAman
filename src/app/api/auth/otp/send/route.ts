@@ -320,6 +320,11 @@ export async function POST(request: Request) {
             });
             return res;
           }
+
+          return NextResponse.json(
+            { error: mail.error || "Could not send verification email via SMTP." },
+            { status: 500 }
+          );
         }
       }
 
@@ -434,6 +439,11 @@ export async function POST(request: Request) {
           });
           return res;
         }
+
+        return NextResponse.json(
+          { error: mail.error || "Failed to deliver verification email via SMTP." },
+          { status: 500 }
+        );
       }
 
       // Fallback to Supabase Auth email if direct SMTP/Resend isn't configured or failed

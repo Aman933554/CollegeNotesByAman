@@ -29,6 +29,7 @@ async function sendViaSmtp(params: {
   to: string;
   subject: string;
   html: string;
+  text?: string;
 }): Promise<EmailSendResult> {
   if (!isSmtpConfigured()) {
     return { sent: false, provider: "unconfigured" };
@@ -40,19 +41,39 @@ async function sendViaSmtp(params: {
   const pass = process.env.SMTP_PASS!.trim();
   const fromHeader = process.env.SMTP_FROM?.trim() || `STUDYVERSE <${user}>`;
   const envelopeFrom = extractAddress(fromHeader);
+  const envelopeDomain = envelopeFrom.split("@")[1] || "gmail.com";
   const toAddress = extractAddress(params.to);
+  const boundary = `sv-${randomUUID()}`;
+  const plainText =
+    params.text ||
+    params.html
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
 
   const mimeBody = [
     `From: ${fromHeader}`,
     `To: <${toAddress}>`,
     `Subject: ${encodeMimeHeader(params.subject)}`,
     `Date: ${new Date().toUTCString()}`,
-    `Message-ID: <${randomUUID()}@studyverse.app>`,
+    `Message-ID: <${randomUUID()}@${envelopeDomain}>`,
     "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    wrapBase64(plainText),
+    "",
+    `--${boundary}`,
     "Content-Type: text/html; charset=UTF-8",
     "Content-Transfer-Encoding: base64",
     "",
     wrapBase64(params.html),
+    "",
+    `--${boundary}--`,
     ".",
     "",
   ].join("\r\n");
@@ -215,6 +236,7 @@ async function deliverEmail(params: {
   to: string;
   subject: string;
   html: string;
+  text?: string;
 }): Promise<EmailSendResult> {
   if (isSmtpConfigured()) {
     const smtpRes = await sendViaSmtp(params);
@@ -237,48 +259,67 @@ export async function sendVerificationOtpEmail(params: {
 }): Promise<EmailSendResult> {
   const isSignup = params.purpose === "signup";
   const greetingName = params.fullName?.trim() || "Student";
+  const includePublicLink = Boolean(
+    params.verifyPageUrl && !params.verifyPageUrl.includes("localhost") && !params.verifyPageUrl.includes("127.0.0.1")
+  );
   const subject = isSignup
-    ? `${params.otp} is your STUDYVERSE Account Verification Code`
-    : `${params.otp} is your STUDYVERSE Login Verification Code`;
+    ? `${params.otp} - STUDYVERSE Account Verification Code`
+    : `${params.otp} - STUDYVERSE Login Verification Code`;
+
+  const plainText = [
+    `Hi ${greetingName},`,
+    "",
+    isSignup
+      ? `Your STUDYVERSE account verification code (OTP) is: ${params.otp}`
+      : `Your STUDYVERSE login verification code (OTP) is: ${params.otp}`,
+    "",
+    "This code expires in 10 minutes. Enter it on the STUDYVERSE verification page.",
+    includePublicLink && params.verifyPageUrl ? `Verify here: ${params.verifyPageUrl}` : "",
+    "",
+    "If you did not request this code, please ignore this email.",
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   return deliverEmail({
     to: params.to,
     subject,
+    text: plainText,
     html: `
-      <div style="font-family:Inter,Arial,sans-serif;background:#060a17;color:#f8fafc;padding:32px;border-radius:16px;max-width:540px;margin:0 auto;">
-        <div style="font-size:13px;font-weight:700;letter-spacing:1.5px;color:#60a5fa;text-transform:uppercase;margin-bottom:8px;">
-          STUDYVERSE Security
+      <div style="font-family:Inter,Arial,sans-serif;background:#ffffff;color:#0f172a;padding:28px;border:1px solid #e2e8f0;border-radius:14px;max-width:520px;margin:0 auto;">
+        <div style="font-size:12px;font-weight:700;letter-spacing:1.4px;color:#2563eb;text-transform:uppercase;margin-bottom:8px;">
+          STUDYVERSE Verification
         </div>
-        <h1 style="margin:0 0 12px;font-size:22px;color:#ffffff;">
+        <h2 style="margin:0 0 12px;font-size:20px;color:#0f172a;">
           ${isSignup ? "Verify Your Email to Activate Account" : "Confirm Your Sign-In"}
-        </h1>
-        <p style="margin:0 0 20px;color:#cbd5e1;font-size:14px;line-height:1.6;">
+        </h2>
+        <p style="margin:0 0 18px;color:#334155;font-size:14px;line-height:1.6;">
           Hi ${greetingName},<br/>
           ${
             isSignup
-              ? "Use the 6-digit One-Time Verification Password below to verify your email address and activate your STUDYVERSE account:"
-              : "Use the 6-digit One-Time Verification Password below to finish logging into your STUDYVERSE account:"
+              ? "Enter this 6-digit One-Time Verification Code on STUDYVERSE to verify your email and complete your registration:"
+              : "Enter this 6-digit One-Time Verification Code on STUDYVERSE to complete your login:"
           }
         </p>
-        <div style="background:#0f172a;border:1px solid #1d4ed8;border-radius:12px;padding:18px 24px;text-align:center;margin:20px 0;">
-          <div style="font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#94a3b8;margin-bottom:6px;">
-            Verification Code (Valid for 10 mins)
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:16px 24px;text-align:center;margin:18px 0;">
+          <div style="font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#64748b;margin-bottom:6px;">
+            Verification Code (Valid 10 mins)
           </div>
-          <div style="font-family:Consolas,Monaco,monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#60a5fa;">
+          <div style="font-family:Consolas,Monaco,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#1d4ed8;">
             ${params.otp}
           </div>
         </div>
         ${
-          params.verifyPageUrl
-            ? `<div style="text-align:center;margin:20px 0;">
-                <a href="${params.verifyPageUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;">
-                  Enter Code on STUDYVERSE →
+          includePublicLink && params.verifyPageUrl
+            ? `<div style="text-align:center;margin:18px 0;">
+                <a href="${params.verifyPageUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:11px 20px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px;">
+                  Enter Code on STUDYVERSE
                 </a>
               </div>`
             : ""
         }
-        <p style="margin:20px 0 0;color:#64748b;font-size:12px;line-height:1.5;">
-          If you did not request this verification, you can safely ignore this email. Never share this code with anyone.
+        <p style="margin:18px 0 0;color:#64748b;font-size:12px;line-height:1.5;">
+          If you did not request this verification, you can safely ignore this message. Never share this code with anyone.
         </p>
       </div>
     `,
