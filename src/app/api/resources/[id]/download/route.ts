@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
-import { getCurrentUserContext } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/auth";
 import { getStorageBucket, isSupabaseConfigured } from "@/lib/env";
 import { getLocalDb } from "@/lib/local-db";
 
@@ -10,7 +10,17 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const ctx = await getCurrentUserContext();
+  const auth = await requireApiAuth();
+  if (auth.error || !auth.ctx?.userId) {
+    return NextResponse.json(
+      {
+        error: "Please login or create a free account to download study notes and PDFs.",
+        requiresAuth: true,
+      },
+      { status: 401 }
+    );
+  }
+  const ctx = auth.ctx;
 
   if (!isSupabaseConfigured()) {
     const db = getLocalDb();

@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ShareMenu } from "@/components/share/share-menu";
+import { AuthDownloadModal } from "@/components/resources/auth-download-modal";
 
 function SyllabusExplorerContent() {
   const router = useRouter();
@@ -42,6 +43,7 @@ function SyllabusExplorerContent() {
   const { authenticated } = useAuthProfile();
   const { toast } = useToast();
   const [downloadingSubjectId, setDownloadingSubjectId] = useState<string | null>(null);
+  const [authDownloadTitle, setAuthDownloadTitle] = useState<string | null>(null);
 
   const [branchOverride, setBranchOverride] = useState<string | null>(null);
   const [yearOverride, setYearOverride] = useState<string | null>(null);
@@ -129,6 +131,14 @@ function SyllabusExplorerContent() {
   };
 
   const handleDownloadSyllabusPdf = (sub: Subject, unit?: Unit) => {
+    if (!authenticated) {
+      setAuthDownloadTitle(
+        unit
+          ? `${sub.code} Unit ${unit.unit_number} Syllabus`
+          : `${sub.code} — ${sub.name} Syllabus`
+      );
+      return;
+    }
     if (!unit && sub.syllabus_pdf_url) {
       window.open(sub.syllabus_pdf_url, "_blank", "noopener,noreferrer");
       return;
@@ -142,6 +152,10 @@ function SyllabusExplorerContent() {
   };
 
   const handleDownloadSubjectNotes = async (sub: Subject) => {
+    if (!authenticated) {
+      setAuthDownloadTitle(`${sub.code} — ${sub.name} Notes`);
+      return;
+    }
     setDownloadingSubjectId(sub.id);
     try {
       const res = await fetch(
@@ -155,6 +169,10 @@ function SyllabusExplorerContent() {
             method: "POST",
           });
           const dlJson = await dlRes.json();
+          if (dlRes.status === 401 || dlJson.requiresAuth) {
+            setAuthDownloadTitle(topNote.title);
+            return;
+          }
           if (dlRes.ok && dlJson.downloadUrl) {
             const a = document.createElement("a");
             a.href = dlJson.downloadUrl;
@@ -412,6 +430,11 @@ function SyllabusExplorerContent() {
           })}
         </div>
       )}
+      <AuthDownloadModal
+        open={Boolean(authDownloadTitle)}
+        onClose={() => setAuthDownloadTitle(null)}
+        resourceTitle={authDownloadTitle}
+      />
     </div>
   );
 }

@@ -1,12 +1,25 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
+import { requireApiAuth } from "@/lib/auth";
 import { getLocalUploadsDir } from "@/lib/local-db";
 
 export async function GET(
   request: Request,
   context: { params: Promise<{ path: string[] }> }
 ) {
+  const { searchParams } = new URL(request.url);
+  const downloadName = searchParams.get("download");
+  if (downloadName) {
+    const auth = await requireApiAuth();
+    if (auth.error || !auth.ctx?.userId) {
+      return NextResponse.json(
+        { error: "Login required to download files.", requiresAuth: true },
+        { status: 401 }
+      );
+    }
+  }
+
   const { path: segments } = await context.params;
   const baseDir = path.resolve(getLocalUploadsDir());
   const requested = path.resolve(baseDir, ...segments);
@@ -32,8 +45,6 @@ export async function GET(
       ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       : "application/octet-stream";
 
-  const { searchParams } = new URL(request.url);
-  const downloadName = searchParams.get("download");
   const buffer = fs.readFileSync(requested);
 
   const headers: Record<string, string> = {

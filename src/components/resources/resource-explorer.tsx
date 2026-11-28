@@ -28,6 +28,7 @@ import { ResourceGridSkeleton } from "@/components/ui/skeleton";
 import { SupabaseSetupBanner } from "@/components/setup/supabase-setup-banner";
 import { PdfViewerModal } from "./pdf-viewer-modal";
 import { UploadResourceModal } from "./upload-resource-modal";
+import { AuthDownloadModal } from "./auth-download-modal";
 import { ShareMenu } from "@/components/share/share-menu";
 import { trackProductEvent } from "@/components/analytics/posthog-provider";
 import { formatBytes, formatDate } from "@/lib/utils";
@@ -73,6 +74,7 @@ export function ResourceExplorer({
 
   const [activeResource, setActiveResource] = useState<ResourceItem | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [authDownloadTitle, setAuthDownloadTitle] = useState<string | null>(null);
 
   const filteredSemesters = useMemo(() => {
     const sems = catalog?.semesters ?? [];
@@ -201,10 +203,19 @@ export function ResourceExplorer({
   };
 
   const handleDownload = async (resource: ResourceItem) => {
+    if (!authenticated) {
+      setAuthDownloadTitle(resource.title);
+      return;
+    }
+
     const res = await fetch(`/api/resources/${resource.id}/download`, {
       method: "POST",
     });
     const json = await res.json();
+    if (res.status === 401 || json.requiresAuth) {
+      setAuthDownloadTitle(resource.title);
+      return;
+    }
     if (!res.ok || !json.downloadUrl) {
       toast({
         title: "Download unavailable",
@@ -641,6 +652,12 @@ export function ResourceExplorer({
         onClose={() => setUploadOpen(false)}
         defaultGroupType={groupType}
         onUploaded={() => refetch()}
+      />
+
+      <AuthDownloadModal
+        open={Boolean(authDownloadTitle)}
+        onClose={() => setAuthDownloadTitle(null)}
+        resourceTitle={authDownloadTitle}
       />
     </div>
   );

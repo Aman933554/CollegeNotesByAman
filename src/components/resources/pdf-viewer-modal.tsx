@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/providers/toast-provider";
+import { useAuthProfile } from "@/hooks/use-auth-profile";
 import { formatBytes, formatDate } from "@/lib/utils";
 import type { ResourceItem } from "@/types/database";
 
@@ -47,6 +48,7 @@ export function PdfViewerModal({
   onDownload: (res: ResourceItem) => Promise<void>;
 }) {
   const { toast } = useToast();
+  const { authenticated } = useAuthProfile();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [detail, setDetail] = useState<ResourceDetailResponse | null>(null);
   const [loadedId, setLoadedId] = useState<string | null>(null);
@@ -135,6 +137,10 @@ export function PdfViewerModal({
   }, [open, detail?.previewUrl, pageNumber, scale, resource?.mime_type]);
 
   const handleCacheOffline = () => {
+    if (!authenticated) {
+      onDownload(resource!);
+      return;
+    }
     if (!detail?.previewUrl) return;
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({
@@ -287,15 +293,22 @@ export function PdfViewerModal({
                     ? "Inline canvas preview unavailable for this file."
                     : "Preview ready in new tab."}
                 </p>
-                <a
-                  href={detail.previewUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Open File in New Tab
-                </a>
+                {authenticated ? (
+                  <a
+                    href={detail.previewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-500"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    Open File in New Tab
+                  </a>
+                ) : (
+                  <Button size="sm" onClick={() => onDownload(resource)}>
+                    <Download className="h-4 w-4" />
+                    Login to Open &amp; Download PDF
+                  </Button>
+                )}
               </div>
             ) : (
               <div className="py-16 text-center text-sm text-slate-400">
