@@ -119,13 +119,13 @@ export async function GET() {
       .select(`viewed_at, resource:resources(${resourceSelect})`)
       .eq("user_id", userId)
       .order("viewed_at", { ascending: false })
-      .limit(6),
+      .limit(12),
     supabase
       .from("resources")
       .select(resourceSelect)
       .eq("status", "approved")
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(12),
     supabase
       .from("bookmarks")
       .select(`created_at, collection_name, resource:resources(${resourceSelect})`)
@@ -157,23 +157,45 @@ export async function GET() {
           .eq("branch_id", profile.branch_id)
           .eq("semester_id", profile.semester_id)
           .order("download_count", { ascending: false })
-          .limit(6)
+          .limit(12)
       : supabase
           .from("resources")
           .select(resourceSelect)
           .eq("status", "approved")
           .order("download_count", { ascending: false })
-          .limit(6),
+          .limit(12),
   ]);
+
+  // Deduplicate by title / resource id so dual-branch subjects don't repeat
+  const dedupeByTitle = <T extends { title?: string }>(items: T[]) => {
+    const seen = new Set<string>();
+    return items.filter((item) => {
+      const key = (item.title || "").trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
+  const uniqueViews: typeof viewsRes.data = [];
+  const seenViewIds = new Set<string>();
+  for (const v of viewsRes.data ?? []) {
+    const resObj = Array.isArray(v.resource) ? v.resource[0] : v.resource;
+    const rid = (resObj as { id?: string } | null)?.id;
+    if (rid && !seenViewIds.has(rid)) {
+      seenViewIds.add(rid);
+      uniqueViews.push(v);
+    }
+  }
 
   return NextResponse.json({
     profile,
-    recentlyViewed: viewsRes.data ?? [],
-    recentlyUploaded: recentNotesRes.data ?? [],
+    recentlyViewed: uniqueViews.slice(0, 6),
+    recentlyUploaded: dedupeByTitle(recentNotesRes.data ?? []).slice(0, 6),
     savedResources: bookmarksRes.data ?? [],
     downloadHistory: downloadsRes.data ?? [],
     bookmarkedSubjects: subjectBookmarksRes.data ?? [],
     announcements: announcementsRes.data ?? [],
-    recommendations: recommendationsRes.data ?? [],
+    recommendations: dedupeByTitle(recommendationsRes.data ?? []).slice(0, 6),
   });
 }

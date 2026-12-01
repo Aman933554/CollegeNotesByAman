@@ -1,14 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   Bookmark,
   BookOpen,
-  Bot,
-  ClipboardList,
   Download,
   Eye,
   FileQuestion,
@@ -18,14 +16,13 @@ import {
   ListChecks,
   Megaphone,
   Sparkles,
-  Trophy,
-  Users,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { PdfViewerModal } from "@/components/resources/pdf-viewer-modal";
 import { formatDate, formatRelativeTime } from "@/lib/utils";
 import type { AnnouncementItem, Profile, ResourceItem, Subject } from "@/types/database";
 
@@ -41,7 +38,9 @@ interface DashboardPayload {
 }
 
 export default function DashboardPage() {
-  const { data, isLoading, error } = useQuery<DashboardPayload>({
+  const [viewerResource, setViewerResource] = useState<ResourceItem | null>(null);
+
+  const { data, isLoading, error, refetch } = useQuery<DashboardPayload>({
     queryKey: ["student-dashboard"],
     queryFn: async () => {
       const res = await fetch("/api/dashboard");
@@ -61,9 +60,9 @@ export default function DashboardPage() {
   const quickActions = [
     { label: "Explore Notes", href: "/notes", icon: BookOpen, color: "text-blue-500" },
     { label: "Find PYQs", href: "/pyqs", icon: FileQuestion, color: "text-violet-500" },
-    { label: "Community Q&A", href: "/community", icon: Users, color: "text-emerald-500" },
-    { label: "Daily Quiz", href: "/challenges", icon: Trophy, color: "text-amber-500" },
-    { label: "Ask AI Assistant", href: "/ai-assistant", icon: Bot, color: "text-sky-400" },
+    { label: "AKTU Quantum", href: "/quantum", icon: Sparkles, color: "text-sky-400" },
+    { label: "Syllabus", href: "/syllabus", icon: ListChecks, color: "text-emerald-500" },
+    { label: "Bookmarks", href: "/bookmarks", icon: Bookmark, color: "text-amber-500" },
   ];
 
   if (isLoading) {
@@ -109,15 +108,26 @@ export default function DashboardPage() {
             </Link>
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge>{profile.branch?.short_name || "B.Tech"}</Badge>
-                <Badge variant="violet">{profile.academic_year?.name || "Academic Year"}</Badge>
-                <Badge variant="success">{profile.semester?.name || "Semester"}</Badge>
+                {profile.branch?.short_name && <Badge>{profile.branch.short_name}</Badge>}
+                {profile.academic_year?.name && (
+                  <Badge variant="violet">{profile.academic_year.name}</Badge>
+                )}
+                {profile.semester?.name && (
+                  <Badge variant="success">{profile.semester.name}</Badge>
+                )}
+                {(!profile.branch?.short_name || !profile.semester?.name) && (
+                  <Link href="/onboarding">
+                    <Badge className="cursor-pointer border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25">
+                      Set Branch &amp; Semester →
+                    </Badge>
+                  </Link>
+                )}
               </div>
               <h1 className="text-2xl font-bold sm:text-3xl">
                 Welcome back, {profile.full_name}
               </h1>
               <p className="text-xs text-slate-300 sm:text-sm">
-                {profile.college_name || "Engineering Student"} · {profile.university || "AKTU"}
+                {profile.college_name || "AKTU B.Tech Student"} · {profile.university || "AKTU"}
               </p>
             </div>
           </div>
@@ -126,9 +136,9 @@ export default function DashboardPage() {
             <Link href="/profile">
               <Button variant="secondary" size="sm">Edit Profile</Button>
             </Link>
-            <Link href="/ai-assistant">
+            <Link href="/notes">
               <Button size="sm">
-                <Sparkles className="h-4 w-4" /> AI Exam Prep
+                <BookOpen className="h-4 w-4" /> Explore Notes
               </Button>
             </Link>
           </div>
@@ -154,38 +164,48 @@ export default function DashboardPage() {
 
       {/* Activity & Growth Stats */}
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-6">
-        <Card className="p-4">
-          <p className="flex items-center gap-1 text-xs text-slate-500">
-            <Flame className="h-3.5 w-3.5 text-amber-400" /> Streak
-          </p>
-          <p className="mt-1 text-2xl font-bold">
-            {engagement?.streak?.current_streak ?? 0}d
-          </p>
-        </Card>
-        <Card className="p-4">
-          <p className="flex items-center gap-1 text-xs text-slate-500">
-            <Sparkles className="h-3.5 w-3.5 text-violet-400" /> Points
-          </p>
-          <p className="mt-1 text-2xl font-bold">{profile.points ?? 0}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">Recently Viewed</p>
-          <p className="mt-1 text-2xl font-bold">{data.recentlyViewed.length}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">Saved Bookmarks</p>
-          <p className="mt-1 text-2xl font-bold">{data.savedResources.length}</p>
-        </Card>
-        <Card className="p-4">
-          <p className="text-xs text-slate-500">Downloads</p>
-          <p className="mt-1 text-2xl font-bold">{data.downloadHistory.length}</p>
-        </Card>
+        <Link href="/profile">
+          <Card className="h-full p-4 transition hover:border-amber-400/50">
+            <p className="flex items-center gap-1 text-xs text-slate-500">
+              <Flame className="h-3.5 w-3.5 text-amber-400" /> Streak
+            </p>
+            <p className="mt-1 text-2xl font-bold">
+              {engagement?.streak?.current_streak ?? 0}d
+            </p>
+          </Card>
+        </Link>
+        <Link href="/referrals">
+          <Card className="h-full p-4 transition hover:border-violet-400/50">
+            <p className="flex items-center gap-1 text-xs text-slate-500">
+              <Sparkles className="h-3.5 w-3.5 text-violet-400" /> Points
+            </p>
+            <p className="mt-1 text-2xl font-bold">{profile.points ?? 0}</p>
+          </Card>
+        </Link>
+        <a href="#recent-viewed">
+          <Card className="h-full p-4 transition hover:border-emerald-400/50">
+            <p className="text-xs text-slate-500">Recently Viewed</p>
+            <p className="mt-1 text-2xl font-bold">{data.recentlyViewed.length}</p>
+          </Card>
+        </a>
+        <Link href="/bookmarks">
+          <Card className="h-full p-4 transition hover:border-blue-400/50">
+            <p className="text-xs text-slate-500">Saved Bookmarks</p>
+            <p className="mt-1 text-2xl font-bold">{data.savedResources.length}</p>
+          </Card>
+        </Link>
+        <Link href="/downloads">
+          <Card className="h-full p-4 transition hover:border-emerald-400/50">
+            <p className="text-xs text-slate-500">Downloads</p>
+            <p className="mt-1 text-2xl font-bold">{data.downloadHistory.length}</p>
+          </Card>
+        </Link>
         <Link href="/referrals">
           <Card className="h-full p-4 hover:border-blue-500/40">
             <p className="flex items-center gap-1 text-xs text-slate-500">
               <Gift className="h-3.5 w-3.5 text-blue-400" /> Referrals
             </p>
-            <p className="mt-1 text-sm font-bold text-blue-500">Invite & Earn →</p>
+            <p className="mt-1 text-sm font-bold text-blue-500">Invite &amp; Earn →</p>
           </Card>
         </Link>
       </div>
@@ -230,10 +250,11 @@ export default function DashboardPage() {
           {data.recommendations.length > 0 ? (
             <div className="space-y-2.5">
               {data.recommendations.map((item) => (
-                <Link
+                <button
                   key={item.id}
-                  href={`/notes?q=${encodeURIComponent(item.title)}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-200/70 p-3 hover:border-blue-500/40 dark:border-slate-800"
+                  type="button"
+                  onClick={() => setViewerResource(item)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/70 p-3 text-left transition hover:border-blue-500/40 hover:bg-blue-500/5 dark:border-slate-800"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{item.title}</p>
@@ -242,7 +263,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                   <Badge>{item.download_count} dl</Badge>
-                </Link>
+                </button>
               ))}
             </div>
           ) : (
@@ -265,10 +286,11 @@ export default function DashboardPage() {
           {data.recentlyUploaded.length > 0 ? (
             <div className="space-y-2.5">
               {data.recentlyUploaded.map((item) => (
-                <Link
+                <button
                   key={item.id}
-                  href={`/notes?q=${encodeURIComponent(item.title)}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-200/70 p-3 hover:border-blue-500/40 dark:border-slate-800"
+                  type="button"
+                  onClick={() => setViewerResource(item)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/70 p-3 text-left transition hover:border-blue-500/40 hover:bg-blue-500/5 dark:border-slate-800"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{item.title}</p>
@@ -277,7 +299,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                   <ArrowRight className="h-4 w-4 shrink-0 text-slate-400" />
-                </Link>
+                </button>
               ))}
             </div>
           ) : (
@@ -288,7 +310,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Recently Viewed */}
-        <Card className="p-5">
+        <Card id="recent-viewed" className="p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold">
               <Eye className="h-4 w-4 text-emerald-500" /> Recently Viewed
@@ -297,9 +319,11 @@ export default function DashboardPage() {
           {data.recentlyViewed.length > 0 ? (
             <div className="space-y-2.5">
               {data.recentlyViewed.map((v, i) => (
-                <div
+                <button
                   key={`${v.resource?.id || i}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-200/70 p-3 dark:border-slate-800"
+                  type="button"
+                  onClick={() => v.resource && setViewerResource(v.resource)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/70 p-3 text-left transition hover:border-emerald-500/40 hover:bg-emerald-500/5 dark:border-slate-800"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{v.resource?.title}</p>
@@ -308,7 +332,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                   <Badge variant="neutral">{v.resource?.subject?.code}</Badge>
-                </div>
+                </button>
               ))}
             </div>
           ) : (
@@ -322,7 +346,7 @@ export default function DashboardPage() {
         <Card className="p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold">
-              <Bookmark className="h-4 w-4 text-blue-500" /> Saved & Downloads
+              <Bookmark className="h-4 w-4 text-blue-500" /> Saved &amp; Downloads
             </h2>
             <div className="flex gap-3 text-xs font-semibold text-blue-500">
               <Link href="/bookmarks" className="hover:underline">Bookmarks</Link>
@@ -332,27 +356,31 @@ export default function DashboardPage() {
           {data.savedResources.length > 0 || data.downloadHistory.length > 0 ? (
             <div className="space-y-2.5">
               {data.savedResources.slice(0, 3).map((b, i) => (
-                <div
+                <button
                   key={`b-${i}`}
-                  className="flex items-center justify-between rounded-xl border border-slate-200/70 p-3 dark:border-slate-800"
+                  type="button"
+                  onClick={() => b.resource && setViewerResource(b.resource)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/70 p-3 text-left transition hover:border-blue-500/40 hover:bg-blue-500/5 dark:border-slate-800"
                 >
                   <span className="truncate text-sm font-medium">{b.resource?.title}</span>
                   <Badge>{b.collection_name}</Badge>
-                </div>
+                </button>
               ))}
               {data.downloadHistory.slice(0, 3).map((d) => (
-                <div
+                <button
                   key={d.id}
-                  className="flex items-center justify-between rounded-xl border border-slate-200/70 p-3 dark:border-slate-800"
+                  type="button"
+                  onClick={() => d.resource && setViewerResource(d.resource)}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/70 p-3 text-left transition hover:border-emerald-500/40 hover:bg-emerald-500/5 dark:border-slate-800"
                 >
                   <span className="flex items-center gap-2 truncate text-sm font-medium">
-                    <Download className="h-3.5 w-3.5 text-emerald-500" />
-                    {d.resource?.title}
+                    <Download className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    <span className="truncate">{d.resource?.title}</span>
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="shrink-0 text-[11px] text-slate-500">
                     {formatRelativeTime(d.downloaded_at)}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           ) : (
@@ -380,6 +408,16 @@ export default function DashboardPage() {
           </div>
         </Card>
       )}
+      <PdfViewerModal
+        resource={viewerResource}
+        open={Boolean(viewerResource)}
+        onClose={() => {
+          setViewerResource(null);
+          refetch();
+        }}
+        onSelectResource={(rel) => setViewerResource(rel)}
+        onResourceUpdated={() => refetch()}
+      />
     </div>
   );
 }
