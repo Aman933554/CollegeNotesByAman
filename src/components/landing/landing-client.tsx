@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Code2,
-  Download,
   FileQuestion,
   FlaskConical,
   GraduationCap,
@@ -25,7 +24,6 @@ import {
   ShieldCheck,
   Sparkles,
   Sun,
-  Trophy,
   Users,
   Zap,
 } from "lucide-react";
@@ -42,7 +40,6 @@ import {
   ACADEMIC_YEAR_MAP,
 } from "@/lib/academic-catalog";
 import type { CommunityPost, ResourceItem, Subject } from "@/types/database";
-import { formatDate } from "@/lib/utils";
 
 const FEATURES = [
   {
@@ -104,17 +101,13 @@ const FAQS = [
 
 export function LandingClient({
   configured,
-  popularSubjects,
-  latestPyqs,
-  recentNotes,
-  recentPosts = [],
   resourceCount = 0,
   studentCount = 0,
 }: {
   configured: boolean;
-  popularSubjects: Subject[];
-  latestPyqs: ResourceItem[];
-  recentNotes: ResourceItem[];
+  popularSubjects?: Subject[];
+  latestPyqs?: ResourceItem[];
+  recentNotes?: ResourceItem[];
   recentPosts?: CommunityPost[];
   resourceCount?: number;
   studentCount?: number;
@@ -489,114 +482,6 @@ export function LandingClient({
         </div>
       </section>
 
-      {/* 4, 5, 6. Popular Subjects, Latest PYQs & Recently Uploaded Notes */}
-      <section className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6">
-        {/* Popular Subjects */}
-        <div>
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-2xl font-bold">Popular Subjects</h2>
-            <Link href="/syllabus" className="text-xs font-semibold text-blue-500 hover:underline">
-              Explore all subjects →
-            </Link>
-          </div>
-          {popularSubjects.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {popularSubjects.map((s) => (
-                <Link key={s.id} href={`/syllabus?subjectId=${s.id}`}>
-                  <Card className="p-4 hover:border-blue-500/40">
-                    <div className="flex items-center justify-between">
-                      <Badge>{s.code}</Badge>
-                      <span className="text-xs text-slate-500">{s.credits} Credits</span>
-                    </div>
-                    <h3 className="mt-2.5 font-semibold">{s.name}</h3>
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
-                      {s.description}
-                    </p>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <Card className="p-6 text-sm text-slate-500">
-              Subjects load dynamically from your PostgreSQL database once Supabase migrations are applied.
-            </Card>
-          )}
-        </div>
-
-        {/* Latest PYQs + Recent Notes */}
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Card className="p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-lg font-bold">
-                <FileQuestion className="h-5 w-5 text-violet-500" /> Latest PYQ Papers
-              </h3>
-              <Link href="/pyqs" className="text-xs font-semibold text-blue-500 hover:underline">
-                Browse PYQs →
-              </Link>
-            </div>
-            {latestPyqs.length > 0 ? (
-              <div className="space-y-2.5">
-                {latestPyqs.map((pyq) => (
-                  <Link
-                    key={pyq.id}
-                    href={`/pyqs?q=${encodeURIComponent(pyq.title)}`}
-                    className="flex items-center justify-between rounded-xl border border-slate-200/70 p-3 hover:border-blue-500/40 dark:border-slate-800"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold">{pyq.title}</p>
-                      <p className="text-xs text-slate-500">
-                        {pyq.subject?.code} · {pyq.exam_year || "University Exam"}
-                      </p>
-                    </div>
-                    <Badge variant="violet">{pyq.download_count} dl</Badge>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
-                No PYQ papers uploaded yet. Admins & approved Contributors can publish PYQs directly.
-              </p>
-            )}
-          </Card>
-
-          <Card className="p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-lg font-bold">
-                <BookOpen className="h-5 w-5 text-blue-500" /> Recently Uploaded Notes
-              </h3>
-              <Link href="/notes" className="text-xs font-semibold text-blue-500 hover:underline">
-                Browse Notes →
-              </Link>
-            </div>
-            {recentNotes.length > 0 ? (
-              <div className="space-y-2.5">
-                {recentNotes.map((note) => (
-                  <Link
-                    key={note.id}
-                    href={`/notes?q=${encodeURIComponent(note.title)}`}
-                    className="flex items-center justify-between rounded-xl border border-slate-200/70 p-3 hover:border-blue-500/40 dark:border-slate-800"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold">{note.title}</p>
-                      <p className="text-xs text-slate-500">
-                        {note.subject?.code} · {formatDate(note.created_at)}
-                      </p>
-                    </div>
-                    <span className="flex items-center gap-1 text-xs text-slate-500">
-                      <Download className="h-3.5 w-3.5" /> {note.download_count}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
-                No notes uploaded yet. Sign in as Admin or Contributor to upload your first unit PDF.
-              </p>
-            )}
-          </Card>
-        </div>
-      </section>
-
       {/* 7. AI Study Assistant Introduction */}
       <section id="ai-assistant" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
         <Card className="overflow-hidden border-blue-500/30 bg-gradient-to-br from-blue-950/60 via-slate-900 to-violet-950/60 p-8 text-white sm:p-12">
@@ -640,70 +525,6 @@ export function LandingClient({
             </div>
           </div>
         </Card>
-      </section>
-
-      {/* 8. Student Community & Peer Growth */}
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <Badge variant="violet">Peer Learning & Growth</Badge>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight">
-              Student Community, Daily Quizzes & Referrals
-            </h2>
-          </div>
-          <div className="flex gap-2">
-            <Link href="/community">
-              <Button size="sm" variant="outline">
-                <Users className="h-4 w-4" /> Open Community
-              </Button>
-            </Link>
-            <Link href="/challenges">
-              <Button size="sm">
-                <Trophy className="h-4 w-4" /> Daily Quiz
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {recentPosts.length > 0 ? (
-          <div className="grid gap-5 md:grid-cols-3">
-            {recentPosts.map((post) => (
-              <Link key={post.id} href="/community">
-                <Card className="p-6 hover:border-blue-500/40">
-                  <Badge>{post.post_type.replace("_", " ")}</Badge>
-                  <h3 className="mt-3 font-semibold">{post.title}</h3>
-                  <p className="mt-3 text-xs text-slate-500">
-                    {post.comments_count} answers · {post.likes_count} likes
-                  </p>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="grid gap-5 md:grid-cols-3">
-            <Card className="p-6">
-              <Users className="mb-3 h-6 w-6 text-blue-500" />
-              <h3 className="font-semibold">Branch & Subject Q&A</h3>
-              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                Ask semester doubts, share solutions, and discuss exam strategies inside CSE and AI & ML groups.
-              </p>
-            </Card>
-            <Card className="p-6">
-              <Trophy className="mb-3 h-6 w-6 text-amber-400" />
-              <h3 className="font-semibold">Streaks & Daily Quizzes</h3>
-              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                Maintain your daily study streak, solve 5-question core B.Tech quizzes, and earn achievement badges.
-              </p>
-            </Card>
-            <Card className="p-6">
-              <Sparkles className="mb-3 h-6 w-6 text-violet-500" />
-              <h3 className="font-semibold">Invite Friends & Earn Points</h3>
-              <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                Share your personal referral link via WhatsApp or Telegram to earn verified StudyVerse Points.
-              </p>
-            </Card>
-          </div>
-        )}
       </section>
 
       {/* 9. FAQ & Support */}
