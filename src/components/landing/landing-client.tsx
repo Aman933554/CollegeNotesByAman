@@ -84,6 +84,7 @@ export function LandingClient({
   configured,
   resourceCount = 0,
   studentCount = 0,
+  branches = [],
 }: {
   configured: boolean;
   popularSubjects?: Subject[];
@@ -92,7 +93,14 @@ export function LandingClient({
   recentPosts?: CommunityPost[];
   resourceCount?: number;
   studentCount?: number;
+  branches?: Array<{ id: string; code: string }>;
 }) {
+  const cseBranchId =
+    branches.find((b) => b.code === "CSE")?.id ||
+    "00000000-0000-4000-8000-000000000101";
+  const aimlBranchId =
+    branches.find((b) => b.code === "CSE-AIML")?.id ||
+    "00000000-0000-4000-8000-000000000102";
   const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
   const { profile, authenticated, isLoading: authLoading, signOut } = useAuthProfile();
@@ -307,7 +315,7 @@ export function LandingClient({
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <Link
-                  href="/notes?branchId=00000000-0000-4000-8000-000000000101"
+                  href={`/notes?branchId=${cseBranchId}`}
                   className="group rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-600/15 to-transparent p-4 transition hover:border-blue-400/60 hover:bg-blue-600/20"
                 >
                   <Code2 className="mb-2 h-6 w-6 text-blue-400 transition group-hover:scale-105" />
@@ -317,7 +325,7 @@ export function LandingClient({
                   </p>
                 </Link>
                 <Link
-                  href="/notes?branchId=00000000-0000-4000-8000-000000000102"
+                  href={`/notes?branchId=${aimlBranchId}`}
                   className="group rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-600/15 to-transparent p-4 transition hover:border-violet-400/60 hover:bg-violet-600/20"
                 >
                   <BrainCircuit className="mb-2 h-6 w-6 text-violet-400 transition group-hover:scale-105" />
@@ -399,9 +407,7 @@ export function LandingClient({
           <div className="grid gap-6 lg:grid-cols-2">
             {ACADEMIC_BRANCH_DESCRIPTORS.map((branch, idx) => {
               const branchUuid =
-                branch.code === "CSE"
-                  ? "00000000-0000-4000-8000-000000000101"
-                  : "00000000-0000-4000-8000-000000000102";
+                branch.code === "CSE" ? cseBranchId : aimlBranchId;
               return (
                 <Card key={branch.code} className="p-6">
                   <div className="flex items-center justify-between">

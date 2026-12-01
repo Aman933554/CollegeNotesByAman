@@ -16,12 +16,13 @@ export default async function HomePage() {
   let recentPosts: CommunityPost[] = [];
   let resourceCount = 0;
   let studentCount = 0;
+  let branches: Array<{ id: string; code: string }> = [];
 
   if (configured) {
     const supabase = await createClient();
     const admin = createAdminClient();
     if (supabase) {
-      const [subRes, pyqCatRes, notesCatRes, resCountRes, postsRes, studentCountRes] =
+      const [subRes, pyqCatRes, notesCatRes, resCountRes, postsRes, studentCountRes, branchesRes] =
         await Promise.all([
           supabase
             .from("subjects")
@@ -44,7 +45,10 @@ export default async function HomePage() {
             .from("profiles")
             .select("*", { count: "exact", head: true })
             .eq("is_active", true),
+          supabase.from("branches").select("id, code").eq("is_active", true),
         ]);
+
+      branches = (branchesRes.data as Array<{ id: string; code: string }>) ?? [];
 
       popularSubjects = (subRes.data as Subject[]) ?? [];
       resourceCount = resCountRes.count ?? 0;
@@ -116,9 +120,9 @@ export default async function HomePage() {
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "EducationalOrganization",
-    name: "STUDYVERSE",
+    name: "AKTU Notes",
     description:
-      "B.Tech CSE and CSE (AI & ML) learning ecosystem with notes, PYQs, syllabus, student community, and AI exam preparation.",
+      "B.Tech CSE and CSE (AI & ML) learning ecosystem with AKTU notes, PYQs, Quantum PDFs, syllabus, and AI exam preparation.",
     url: baseUrl,
   };
 
@@ -136,6 +140,7 @@ export default async function HomePage() {
         recentPosts={recentPosts}
         resourceCount={resourceCount}
         studentCount={studentCount}
+        branches={branches}
       />
     </>
   );
