@@ -12,7 +12,6 @@ import {
   ChevronDown,
   Code2,
   FileQuestion,
-  FlaskConical,
   GraduationCap,
   Layers,
   LayoutDashboard,
@@ -20,11 +19,8 @@ import {
   LogOut,
   Mail,
   Moon,
-  Search,
-  ShieldCheck,
   Sparkles,
   Sun,
-  Users,
   Zap,
 } from "lucide-react";
 import { StudyverseLogo } from "@/components/brand/logo";
@@ -272,15 +268,15 @@ export function LandingClient({
             )}
 
             <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="flex items-center gap-1.5">
+              <Link href="/syllabus" className="flex items-center gap-1.5 transition hover:text-emerald-400">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Semesters 1–8 Covered
-              </span>
-              <span className="flex items-center gap-1.5">
+              </Link>
+              <Link href="/setup" className="flex items-center gap-1.5 transition hover:text-blue-400">
                 <CheckCircle2 className="h-4 w-4 text-blue-500" /> Installable Mobile PWA
-              </span>
-              <span className="flex items-center gap-1.5">
+              </Link>
+              <Link href="/ai-assistant" className="flex items-center gap-1.5 transition hover:text-violet-400">
                 <CheckCircle2 className="h-4 w-4 text-violet-500" /> AI Exam Prep Mode
-              </span>
+              </Link>
             </div>
           </motion.div>
 
@@ -298,29 +294,41 @@ export function LandingClient({
                   <span className="h-3 w-3 rounded-full bg-amber-400" />
                   <span className="h-3 w-3 rounded-full bg-emerald-500" />
                 </div>
-                <span className="rounded-full bg-blue-500/15 px-2.5 py-0.5 font-mono text-[11px] text-blue-400">
+                <Link
+                  href="/notes"
+                  className="rounded-full bg-blue-500/15 px-2.5 py-0.5 font-mono text-[11px] text-blue-400 transition hover:bg-blue-500/25"
+                >
                   AKTU NOTES · v1.0
-                </span>
+                </Link>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-600/15 to-transparent p-4">
-                  <Code2 className="mb-2 h-6 w-6 text-blue-400" />
-                  <p className="text-sm font-semibold">B.Tech CSE</p>
+                <Link
+                  href="/notes?branchId=00000000-0000-4000-8000-000000000101"
+                  className="group rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-600/15 to-transparent p-4 transition hover:border-blue-400/60 hover:bg-blue-600/20"
+                >
+                  <Code2 className="mb-2 h-6 w-6 text-blue-400 transition group-hover:scale-105" />
+                  <p className="text-sm font-semibold group-hover:text-blue-300">B.Tech CSE</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     DSA · OS · DBMS · DAA · CN · Compiler Design
                   </p>
-                </div>
-                <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-600/15 to-transparent p-4">
-                  <BrainCircuit className="mb-2 h-6 w-6 text-violet-400" />
-                  <p className="text-sm font-semibold">CSE (AI & ML)</p>
+                </Link>
+                <Link
+                  href="/notes?branchId=00000000-0000-4000-8000-000000000102"
+                  className="group rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-600/15 to-transparent p-4 transition hover:border-violet-400/60 hover:bg-violet-600/20"
+                >
+                  <BrainCircuit className="mb-2 h-6 w-6 text-violet-400 transition group-hover:scale-105" />
+                  <p className="text-sm font-semibold group-hover:text-violet-300">CSE (AI &amp; ML)</p>
                   <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Machine Learning · Deep Learning · NLP · GenAI
                   </p>
-                </div>
+                </Link>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-slate-200/80 bg-slate-100/70 p-4 dark:border-slate-800 dark:bg-slate-900/80">
+              <Link
+                href="/ai-assistant"
+                className="mt-4 block rounded-2xl border border-slate-200/80 bg-slate-100/70 p-4 transition hover:border-blue-500/50 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900/80 dark:hover:bg-slate-900"
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Bot className="h-5 w-5 text-blue-400" />
@@ -331,7 +339,7 @@ export function LandingClient({
                 <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
                   &ldquo;Generate 5 high-yield End-Sem MCQs & 10-mark short notes for BCS501 Normalization.&rdquo;
                 </p>
-              </div>
+              </Link>
             </div>
           </motion.div>
         </div>
@@ -488,20 +496,21 @@ export function LandingClient({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { icon: ListChecks, label: "Generate Unit Short Notes" },
-                { icon: Sparkles, label: "MCQ Practice Quizzes" },
-                { icon: Code2, label: "Explain C / Python / Java Code" },
-                { icon: Layers, label: "Weak-Topic Revision Plans" },
+                { icon: ListChecks, label: "Generate Unit Short Notes", href: "/ai-assistant" },
+                { icon: Sparkles, label: "MCQ Practice Quizzes", href: "/challenges" },
+                { icon: Code2, label: "Explain C / Python / Java Code", href: "/ai-assistant" },
+                { icon: Layers, label: "Weak-Topic Revision Plans", href: "/ai-assistant" },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <div
+                  <Link
                     key={item.label}
-                    className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur"
+                    href={item.href}
+                    className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur transition hover:border-blue-400/50 hover:bg-white/10"
                   >
                     <Icon className="mb-2 h-5 w-5 text-blue-400" />
                     <p className="text-sm font-semibold">{item.label}</p>
-                  </div>
+                  </Link>
                 );
               })}
             </div>
