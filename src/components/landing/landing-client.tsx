@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { useToast } from "@/components/providers/toast-provider";
 import {
   ACADEMIC_BRANCH_DESCRIPTORS,
@@ -178,9 +179,9 @@ export function LandingClient({
               <>
                 <Link
                   href="/profile"
-                  className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex"
+                  className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex"
                 >
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <UserAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="xs" />
                   <span className="max-w-[130px] truncate">{profile.full_name}</span>
                 </Link>
                 <Link href="/dashboard">

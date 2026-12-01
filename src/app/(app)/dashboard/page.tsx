@@ -25,6 +25,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { formatDate, formatRelativeTime } from "@/lib/utils";
 import type { AnnouncementItem, Profile, ResourceItem, Subject } from "@/types/database";
 
@@ -97,18 +98,28 @@ export default function DashboardPage() {
       {/* Welcome Banner */}
       <Card className="relative overflow-hidden border-blue-500/25 bg-gradient-to-br from-blue-950/60 via-slate-900 to-violet-950/60 p-6 text-white">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge>{profile.branch?.short_name || "B.Tech"}</Badge>
-              <Badge variant="violet">{profile.academic_year?.name || "Academic Year"}</Badge>
-              <Badge variant="success">{profile.semester?.name || "Semester"}</Badge>
+          <div className="flex items-center gap-4">
+            <Link href="/profile" title="View or change profile photo" className="shrink-0 transition hover:scale-105">
+              <UserAvatar
+                name={profile.full_name}
+                avatarUrl={profile.avatar_url}
+                size="lg"
+                className="ring-2 ring-blue-400/40"
+              />
+            </Link>
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge>{profile.branch?.short_name || "B.Tech"}</Badge>
+                <Badge variant="violet">{profile.academic_year?.name || "Academic Year"}</Badge>
+                <Badge variant="success">{profile.semester?.name || "Semester"}</Badge>
+              </div>
+              <h1 className="text-2xl font-bold sm:text-3xl">
+                Welcome back, {profile.full_name}
+              </h1>
+              <p className="text-xs text-slate-300 sm:text-sm">
+                {profile.college_name || "Engineering Student"} · {profile.university || "AKTU"}
+              </p>
             </div>
-            <h1 className="text-2xl font-bold sm:text-3xl">
-              Welcome back, {profile.full_name}
-            </h1>
-            <p className="text-xs text-slate-300 sm:text-sm">
-              {profile.college_name || "Engineering Student"} · {profile.university || "AKTU"}
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">

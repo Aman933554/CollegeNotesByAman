@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { StudyverseLogo } from "@/components/brand/logo";
 import { BackButton } from "@/components/ui/back-button";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { useTheme } from "@/components/providers/theme-provider";
 import { useAuthProfile } from "@/hooks/use-auth-profile";
 import { cn } from "@/lib/utils";
@@ -211,11 +212,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {authenticated && profile ? (
             <div className="flex items-center gap-2.5 rounded-xl bg-slate-100/80 p-2.5 dark:bg-slate-900/70">
-              <Link
-                href="/profile"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-xs font-bold text-white"
-              >
-                {profile.full_name.slice(0, 2).toUpperCase()}
+              <Link href="/profile" className="shrink-0">
+                <UserAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="md" />
               </Link>
               <Link href="/profile" className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
@@ -361,9 +359,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div className="flex items-center gap-2">
                 <Link
                   href="/profile"
-                  className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex"
+                  className="hidden items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300 sm:inline-flex"
                 >
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <UserAvatar name={profile.full_name} avatarUrl={profile.avatar_url} size="xs" />
                   <span className="max-w-[120px] truncate">{profile.full_name}</span>
                 </Link>
                 <button
