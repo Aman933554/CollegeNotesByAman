@@ -415,12 +415,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {children}
           </motion.div>
 
-          <footer className="mt-12 flex flex-col items-center justify-between gap-2 border-t border-slate-200/70 pt-5 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400 sm:flex-row">
+          <footer className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-slate-200/70 pt-6 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400 sm:flex-row">
             <p>© {new Date().getFullYear()} STUDYVERSE · AKTU B.Tech Ecosystem</p>
-            <p>
-              Created with <span className="text-rose-500">♥</span> by{" "}
-              <span className="gradient-text font-semibold">Aman Sharma</span>
-            </p>
+            <div className="creator-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 font-medium">
+              <span>Created with</span>
+              <span className="text-rose-500">♥</span>
+              <span>by</span>
+              <span className="gradient-text font-bold">Aman Sharma</span>
+            </div>
           </footer>
         </main>
       </div>

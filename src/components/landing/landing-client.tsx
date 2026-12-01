@@ -244,14 +244,19 @@ export function LandingClient({
             transition={{ duration: 0.45 }}
             className="space-y-6"
           >
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge className="px-3 py-1 text-xs">
-                <Sparkles className="h-3.5 w-3.5" />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Badge className="px-3.5 py-1.5 text-xs shadow-sm shadow-blue-500/10">
+                <Sparkles className="h-3.5 w-3.5 text-blue-500" />
                 Your Entire B.Tech Journey, One Platform.
               </Badge>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Created by Aman Sharma
+              <span className="creator-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
+                <span>
+                  Created by <span className="gradient-text font-bold">Aman Sharma</span>
+                </span>
               </span>
             </div>
 
@@ -809,40 +814,87 @@ export function LandingClient({
       </section>
 
       {/* 10. Footer */}
-      <footer className="border-t border-slate-200/80 bg-slate-50/60 py-12 dark:border-slate-800 dark:bg-slate-950/40">
-        <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6">
-          <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
-            <div className="space-y-1.5 text-center sm:text-left">
+      <footer className="relative overflow-hidden border-t border-slate-200/80 bg-slate-50/80 pt-14 pb-10 dark:border-slate-800/80 dark:bg-[#050914]">
+        {/* Top gradient hairline & ambient glows */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/60 to-transparent" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/4 h-64 w-64 rounded-full bg-blue-600/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-violet-600/10 blur-3xl" />
+
+        <div className="relative mx-auto max-w-7xl space-y-10 px-4 sm:px-6">
+          <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+            {/* Brand & Creator Card */}
+            <div className="space-y-4 lg:col-span-1">
               <StudyverseLogo href="/" />
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Your Entire B.Tech Journey, One Platform.
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                Your Entire B.Tech Journey, One Platform. Built for AKTU CSE &amp; AI/ML students with verified notes, PYQs, syllabus &amp; AI prep.
               </p>
+              <div className="creator-pill inline-flex items-center gap-2.5 rounded-2xl px-3.5 py-2 text-xs">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-violet-600 text-[11px] font-bold text-white shadow-sm">
+                  AS
+                </div>
+                <div className="leading-tight">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Crafted &amp; Engineered by
+                  </p>
+                  <p className="gradient-text text-xs font-extrabold">Aman Sharma</p>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-center gap-5 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <Link href="/notes" className="hover:text-blue-500">Notes</Link>
-              <Link href="/pyqs" className="hover:text-blue-500">PYQs</Link>
-              <Link href="/assignments" className="hover:text-blue-500">Assignments</Link>
-              <Link href="/practicals" className="hover:text-blue-500">Practicals</Link>
-              <Link href="/syllabus" className="hover:text-blue-500">Syllabus</Link>
-              <Link href="/guides" className="hover:text-blue-500">Study Guides</Link>
-              <Link href="/community" className="hover:text-blue-500">Community</Link>
-              <Link href="/challenges" className="hover:text-blue-500">Daily Quiz</Link>
-              <Link href="/ai-assistant" className="hover:text-blue-500">AI Assistant</Link>
-              <Link href="/setup" className="hover:text-blue-500">Setup Guide</Link>
+
+            {/* Academics Links */}
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                Academics
+              </h4>
+              <ul className="space-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+                <li><Link href="/notes" className="transition hover:text-blue-500">Notes Library</Link></li>
+                <li><Link href="/pyqs" className="transition hover:text-blue-500">PYQ Papers</Link></li>
+                <li><Link href="/assignments" className="transition hover:text-blue-500">Assignments</Link></li>
+                <li><Link href="/practicals" className="transition hover:text-blue-500">Practicals &amp; Labs</Link></li>
+                <li><Link href="/syllabus" className="transition hover:text-blue-500">Syllabus Explorer</Link></li>
+              </ul>
+            </div>
+
+            {/* AI & Community Links */}
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                AI &amp; Community
+              </h4>
+              <ul className="space-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+                <li><Link href="/ai-assistant" className="transition hover:text-blue-500">AI Study Assistant</Link></li>
+                <li><Link href="/community" className="transition hover:text-blue-500">Community Q&amp;A</Link></li>
+                <li><Link href="/challenges" className="transition hover:text-blue-500">Daily Quiz &amp; Streaks</Link></li>
+                <li><Link href="/guides" className="transition hover:text-blue-500">Study Guides</Link></li>
+                <li><Link href="/setup" className="transition hover:text-blue-500">Setup Guide</Link></li>
+              </ul>
+            </div>
+
+            {/* Quick Access & Legal */}
+            <div className="space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                Quick Access
+              </h4>
+              <ul className="space-y-2 text-xs font-medium text-slate-600 dark:text-slate-400">
+                <li><Link href="/dashboard" className="transition hover:text-blue-500">Student Dashboard</Link></li>
+                <li><Link href="/bookmarks" className="transition hover:text-blue-500">Saved Bookmarks</Link></li>
+                <li><Link href="/downloads" className="transition hover:text-blue-500">Download History</Link></li>
+                <li><Link href="/privacy" className="transition hover:text-blue-500">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="transition hover:text-blue-500">Terms of Service</Link></li>
+              </ul>
             </div>
           </div>
 
           <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200/70 pt-6 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400 sm:flex-row">
-            <p>© {new Date().getFullYear()} STUDYVERSE. All rights reserved.</p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-white/80 px-3.5 py-1.5 font-medium shadow-sm dark:border-slate-800 dark:bg-slate-900/80">
+            <p>© {new Date().getFullYear()} STUDYVERSE · B.Tech Learning Ecosystem</p>
+            <div className="creator-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-medium">
               <span>Created with</span>
-              <span className="text-rose-500">♥</span>
+              <span className="text-rose-500 animate-pulse">♥</span>
               <span>by</span>
               <span className="gradient-text font-bold">Aman Sharma</span>
             </div>
             <div className="flex items-center gap-4">
-              <Link href="/privacy" className="hover:text-blue-500">Privacy</Link>
-              <Link href="/terms" className="hover:text-blue-500">Terms</Link>
+              <Link href="/privacy" className="transition hover:text-blue-500">Privacy</Link>
+              <Link href="/terms" className="transition hover:text-blue-500">Terms</Link>
             </div>
           </div>
         </div>
