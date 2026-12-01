@@ -244,21 +244,10 @@ export function LandingClient({
             transition={{ duration: 0.45 }}
             className="space-y-6"
           >
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Badge className="px-3.5 py-1.5 text-xs shadow-sm shadow-blue-500/10">
-                <Sparkles className="h-3.5 w-3.5 text-blue-500" />
-                Your Entire B.Tech Journey, One Platform.
-              </Badge>
-              <span className="creator-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                <span>
-                  Created by <span className="gradient-text font-bold">Aman Sharma</span>
-                </span>
-              </span>
-            </div>
+            <Badge className="px-3.5 py-1.5 text-xs shadow-sm shadow-blue-500/10">
+              <Sparkles className="h-3.5 w-3.5 text-blue-500" />
+              Your Entire B.Tech Journey, One Platform.
+            </Badge>
 
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
               Everything You Need to{" "}
