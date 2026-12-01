@@ -458,18 +458,18 @@ export function LandingClient({
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {ACADEMIC_YEAR_MAP.map((y) => (
-            <Card key={y.year} className="flex flex-col justify-between p-5">
+            <Card key={y.year} className="group flex flex-col justify-between p-5 transition hover:-translate-y-0.5 hover:border-blue-500/50">
               <div>
-                <div className="flex items-center justify-between">
+                <Link href={`/syllabus?year=${y.year}`} className="flex items-center justify-between">
                   <span className="text-2xl font-extrabold gradient-text">{y.label}</span>
-                  <GraduationCap className="h-5 w-5 text-blue-500" />
-                </div>
+                  <GraduationCap className="h-5 w-5 text-blue-500 transition group-hover:scale-110" />
+                </Link>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {y.semesters.map((semNum) => (
                     <Link
                       key={semNum}
                       href={`/syllabus?semester=${semNum}`}
-                      className="rounded-md bg-violet-500/10 px-2 py-0.5 text-xs font-semibold text-violet-400 hover:bg-violet-500/20"
+                      className="rounded-md bg-violet-500/10 px-2 py-0.5 text-xs font-semibold text-violet-400 transition hover:bg-violet-500/25"
                     >
                       Semester {semNum}
                     </Link>
@@ -480,7 +480,7 @@ export function LandingClient({
                 </p>
               </div>
               <Link href={`/syllabus?year=${y.year}`} className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-blue-500 hover:underline">
-                View {y.label} Subjects <ArrowRight className="h-3.5 w-3.5" />
+                View {y.label} Subjects <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </Link>
             </Card>
           ))}
@@ -511,20 +511,36 @@ export function LandingClient({
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { icon: ListChecks, label: "Generate Unit Short Notes", href: "/ai-assistant" },
-                { icon: Sparkles, label: "MCQ Practice Quizzes", href: "/challenges" },
-                { icon: Code2, label: "Explain C / Python / Java Code", href: "/ai-assistant" },
-                { icon: Layers, label: "Weak-Topic Revision Plans", href: "/ai-assistant" },
+                {
+                  icon: ListChecks,
+                  label: "Generate Unit Short Notes",
+                  href: "/ai-assistant?mode=exam_prep&action=short_notes&q=Create%20crisp%20exam-ready%20short%20revision%20notes%20for%20",
+                },
+                {
+                  icon: Sparkles,
+                  label: "MCQ Practice Quizzes",
+                  href: "/challenges",
+                },
+                {
+                  icon: Code2,
+                  label: "Explain C / Python / Java Code",
+                  href: "/ai-assistant?action=explain_code&q=Explain%20this%20code%20step-by-step%20with%20complexity%3A%20",
+                },
+                {
+                  icon: Layers,
+                  label: "Weak-Topic Revision Plans",
+                  href: "/ai-assistant?mode=exam_prep&q=Create%20a%20revision%20plan%20for%20my%20weak%20topics%3A%20",
+                },
               ].map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.label}
                     href={item.href}
-                    className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur transition hover:border-blue-400/50 hover:bg-white/10"
+                    className="group rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur transition hover:-translate-y-0.5 hover:border-blue-400/50 hover:bg-white/10"
                   >
-                    <Icon className="mb-2 h-5 w-5 text-blue-400" />
-                    <p className="text-sm font-semibold">{item.label}</p>
+                    <Icon className="mb-2 h-5 w-5 text-blue-400 transition group-hover:scale-105" />
+                    <p className="text-sm font-semibold group-hover:text-blue-300">{item.label}</p>
                   </Link>
                 );
               })}

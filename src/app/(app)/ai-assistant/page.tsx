@@ -67,12 +67,14 @@ const QUICK_PROMPTS = [
 function AIAssistantContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") || "";
+  const initialMode = searchParams.get("mode") === "exam_prep" ? "exam_prep" : "assistant";
+  const initialAction = searchParams.get("action") || "chat";
   const { toast } = useToast();
   const { data: catalog } = useAcademicCatalog();
   const { profile, authenticated } = useAuthProfile();
 
-  const [mode, setMode] = useState<"assistant" | "exam_prep">("assistant");
-  const [actionType, setActionType] = useState<string>("chat");
+  const [mode, setMode] = useState<"assistant" | "exam_prep">(initialMode);
+  const [actionType, setActionType] = useState<string>(initialAction);
   const [branchOverride, setBranchOverride] = useState("");
   const [semesterOverride, setSemesterOverride] = useState("");
   const branchId = branchOverride || profile?.branch_id || "";
