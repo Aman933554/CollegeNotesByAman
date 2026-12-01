@@ -42,7 +42,10 @@ export const metadata: Metadata = {
     "AKTU PYQ",
     "Engineering Notes",
     "AI Study Assistant",
+    "Aman Sharma",
   ],
+  authors: [{ name: "Aman Sharma" }],
+  creator: "Aman Sharma",
 };
 
 export const viewport: Viewport = {
