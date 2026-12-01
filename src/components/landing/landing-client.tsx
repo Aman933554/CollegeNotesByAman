@@ -261,13 +261,14 @@ export function LandingClient({
             </div>
 
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-              AKTU <span className="gradient-text">Notes</span>
+              Everything You Need to{" "}
+              <span className="gradient-text">Ace Your B.Tech Journey.</span>
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
               Built for B.Tech CSE and CSE (AI &amp; ML) students from 1st Year to 4th Year.
-              Access verified unit-wise Gateway Classes PDFs, previous year question papers, lab manuals,
-              assignments, syllabus explorer, and an AI Study Assistant.
+              Access verified unit-wise notes, previous year question papers, lab manuals,
+              assignments, syllabus explorer, and an AI Exam Preparation Assistant.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
