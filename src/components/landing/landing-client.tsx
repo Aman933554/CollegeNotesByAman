@@ -263,13 +263,12 @@ export function LandingClient({
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
               Free{" "}
               <span className="gradient-text">AKTU Notes</span>{" "}
-              to Ace Your B.Tech Journey.
+              &amp; PYQs for Every Semester.
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
-              AKTU Notes hub built for B.Tech CSE and CSE (AI &amp; ML) students from 1st Year to 4th Year.
-              Access verified unit-wise Gateway Classes PDFs, previous year question papers, lab manuals,
-              assignments, syllabus explorer, and an AI Exam Preparation Assistant.
+              Download clean Gateway Classes PDF notes, previous year papers, lab files,
+              and syllabus for B.Tech CSE &amp; AI/ML (1st to 4th Year) — all in one place.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
