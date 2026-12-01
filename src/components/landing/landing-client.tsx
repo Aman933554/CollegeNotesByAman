@@ -654,24 +654,11 @@ export function LandingClient({
 
         <div className="relative mx-auto max-w-7xl space-y-6 px-4 sm:space-y-8 sm:px-6">
           <div className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4 lg:gap-8">
-            {/* Brand & Creator Card */}
+            {/* Brand */}
             <div className="col-span-2 space-y-3 lg:col-span-1">
-              <div className="flex flex-wrap items-center justify-between gap-3 lg:block lg:space-y-3">
-                <StudyverseLogo href="/" />
-                <div className="creator-pill inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-br from-blue-600 to-violet-600 text-[10px] font-bold text-white shadow-sm">
-                    AS
-                  </div>
-                  <div className="leading-tight">
-                    <p className="text-[9px] font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Created by
-                    </p>
-                    <p className="gradient-text text-[11px] font-extrabold">Aman Sharma</p>
-                  </div>
-                </div>
-              </div>
+              <StudyverseLogo href="/" />
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                AKTU Notes hub for B.Tech CSE &amp; AI/ML — verified Gateway PDFs, PYQs, syllabus &amp; AI prep.
+                AKTU Notes hub for B.Tech CSE &amp; AI/ML — verified Gateway PDFs, PYQs, Quantum, syllabus &amp; AI prep.
               </p>
             </div>
 
@@ -683,23 +670,21 @@ export function LandingClient({
               <ul className="space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <li><Link href="/notes" className="transition hover:text-blue-500">Notes Library</Link></li>
                 <li><Link href="/pyqs" className="transition hover:text-blue-500">PYQ Papers</Link></li>
-                <li><Link href="/assignments" className="transition hover:text-blue-500">Assignments</Link></li>
-                <li><Link href="/practicals" className="transition hover:text-blue-500">Practicals &amp; Labs</Link></li>
+                <li><Link href="/quantum" className="transition hover:text-blue-500">AKTU Quantum</Link></li>
                 <li><Link href="/syllabus" className="transition hover:text-blue-500">Syllabus Explorer</Link></li>
               </ul>
             </div>
 
-            {/* AI & Community Links */}
+            {/* AI & Tools Links */}
             <div className="space-y-2">
               <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-                AI &amp; Community
+                AI &amp; Prep
               </h4>
               <ul className="space-y-1.5 text-xs font-medium text-slate-600 dark:text-slate-400">
                 <li><Link href="/ai-assistant" className="transition hover:text-blue-500">AI Study Assistant</Link></li>
-                <li><Link href="/community" className="transition hover:text-blue-500">Community Q&amp;A</Link></li>
-                <li><Link href="/challenges" className="transition hover:text-blue-500">Daily Quiz &amp; Streaks</Link></li>
-                <li><Link href="/guides" className="transition hover:text-blue-500">Study Guides</Link></li>
-                <li><Link href="/setup" className="transition hover:text-blue-500">Setup Guide</Link></li>
+                <li><Link href="/challenges" className="transition hover:text-blue-500">MCQ Quizzes</Link></li>
+                <li><Link href="/search" className="transition hover:text-blue-500">Global Search</Link></li>
+                <li><Link href="/setup" className="transition hover:text-blue-500">Install App Guide</Link></li>
               </ul>
             </div>
 
