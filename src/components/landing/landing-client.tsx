@@ -44,39 +44,21 @@ import type { CommunityPost, ResourceItem, Subject } from "@/types/database";
 const FEATURES = [
   {
     icon: BookOpen,
-    title: "Unit-Wise Notes Library",
-    desc: "Cleanly organized handwritten & typed PDFs mapped to every semester, subject code, and unit.",
+    title: "Unit-Wise Notes",
+    desc: "Clean Gateway Classes & unit-wise PDFs mapped to every semester, subject code, and unit.",
     href: "/notes",
   },
   {
     icon: FileQuestion,
-    title: "PYQ Archive & Insights",
-    desc: "Filter Mid-Sem and End-Sem papers by university, session, and exam year with instant PDF previews.",
+    title: "PYQ Papers",
+    desc: "Filter Mid-Sem and End-Sem AKTU question papers by subject, session, and exam year with instant PDF previews.",
     href: "/pyqs",
   },
   {
-    icon: FlaskConical,
-    title: "Assignments & Practicals",
-    desc: "Lab manuals, completed practical files, viva Q&As, lab programs, and mini-project reports.",
-    href: "/practicals",
-  },
-  {
-    icon: Bot,
-    title: "AI Study & Exam Prep",
-    desc: "Generate short notes, 10-mark answers, MCQs, code explanations, and weak-topic revision plans.",
-    href: "/ai-assistant",
-  },
-  {
-    icon: Search,
-    title: "Global Instant Search",
-    desc: "Find any note, PYQ, subject code, or syllabus unit in milliseconds across all 8 semesters.",
-    href: "/search",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Installable PWA Experience",
-    desc: "Install STUDYVERSE on Android, iOS, or desktop with offline PDF caching for exam nights.",
-    href: "/syllabus",
+    icon: Layers,
+    title: "AKTU Quantum",
+    desc: "Quick exam-revision Quantum Series & One-Shot PDFs to revise complete units before your university exams.",
+    href: "/notes",
   },
 ];
 
@@ -360,7 +342,7 @@ export function LandingClient({
         <div className="mb-10 text-center">
           <Badge variant="violet">Built Like a Modern EdTech Platform</Badge>
           <h2 className="mt-3 text-3xl font-bold tracking-tight">
-            One Workspace for Notes, PYQs, Labs & AI Prep
+            One Workspace for Notes, PYQs &amp; Quantum
           </h2>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
