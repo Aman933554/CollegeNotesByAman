@@ -1,7 +1,7 @@
 {
-  "name": "STUDYVERSE — Your Complete B.Tech Learning Ecosystem",
-  "short_name": "STUDYVERSE",
-  "description": "Notes, PYQs, Assignments, Practicals, Syllabus & AI Exam Preparation for B.Tech CSE and CSE (AI & ML).",
+  "name": "AKTU Notes — Free B.Tech CSE & AI/ML Study Platform",
+  "short_name": "AKTU Notes",
+  "description": "Free AKTU Notes, Gateway PDFs, PYQs, Assignments, Practicals, Syllabus & AI Exam Preparation for B.Tech CSE and CSE (AI & ML).",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

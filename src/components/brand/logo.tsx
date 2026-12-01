@@ -34,11 +34,11 @@ export function StudyverseLogo({
       </div>
       {!compact && (
         <div className="flex flex-col leading-none">
-          <span className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-            STUDY<span className="gradient-text">VERSE</span>
+          <span className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+            AKTU<span className="gradient-text"> NOTES</span>
           </span>
           <span className="text-[10px] font-medium tracking-wider text-slate-500 dark:text-slate-400">
-            B.TECH ECOSYSTEM
+            BY AMAN SHARMA · B.TECH
           </span>
         </div>
       )}

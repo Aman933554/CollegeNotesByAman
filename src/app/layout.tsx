@@ -2,46 +2,66 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppProviders } from "@/components/providers/app-providers";
 
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+const appUrl =
+  process.env.NEXT_PUBLIC_APP_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "https://college-notes-by-aman.vercel.app");
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "STUDYVERSE — Your Entire B.Tech Journey, One Platform.",
-    template: "%s | STUDYVERSE",
+    default: "AKTU Notes — Free B.Tech CSE & AI/ML Notes, Gateway PDFs, PYQs & Syllabus",
+    template: "%s | AKTU Notes",
   },
   description:
-    "Complete B.Tech CSE & CSE (AI & ML) learning ecosystem with subject-wise notes, PYQs, assignments, practical files, syllabus, peer community, and an AI Study Assistant.",
+    "Download free AKTU Notes (Gateway Classes), B.Tech 1st to 4th Year CSE & AI/ML unit-wise PDFs, AKTU PYQs, assignments, lab manuals, syllabus & AI Study Assistant — created by Aman Sharma.",
   alternates: {
     canonical: "/",
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-snippet": -1,
+      "max-image-preview": "large",
+      "max-video-preview": -1,
+    },
+  },
   openGraph: {
     type: "website",
-    siteName: "STUDYVERSE",
-    title: "STUDYVERSE — Your Entire B.Tech Journey, One Platform.",
+    siteName: "AKTU Notes",
+    title: "AKTU Notes — Free B.Tech CSE & AI/ML Notes, Gateway PDFs & PYQs",
     description:
-      "B.Tech CSE & CSE (AI & ML) Notes, Previous Year Question Papers, Assignments, Practicals, Syllabus Explorer, Community Q&A & AI Exam Prep.",
+      "Free AKTU Notes for B.Tech CSE & CSE (AI & ML): Gateway Classes Unit 1-5 PDFs, Previous Year Question Papers, Assignments, Practicals, Syllabus & AI Exam Prep.",
     url: appUrl,
   },
   twitter: {
     card: "summary_large_image",
-    title: "STUDYVERSE — Your Entire B.Tech Journey, One Platform.",
+    title: "AKTU Notes — Free B.Tech CSE & AI/ML Notes, Gateway PDFs & PYQs",
     description:
-      "Notes, PYQs, Syllabus, Community & AI Study Assistant for B.Tech CSE and AI & ML.",
+      "Free AKTU Notes, Gateway PDFs, PYQs, Syllabus, Community & AI Study Assistant for B.Tech CSE and AI & ML.",
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "STUDYVERSE",
+    title: "AKTU Notes",
   },
   keywords: [
-    "STUDYVERSE",
-    "B.Tech CSE Notes",
-    "CSE AI ML Notes",
+    "AKTU Notes",
+    "AKTU Notes PDF",
+    "AKTU Gateway Notes",
+    "Gateway Classes Notes PDF",
+    "AKTU B.Tech Notes",
+    "AKTU CSE Notes",
+    "AKTU 2nd Year Notes",
+    "AKTU 3rd Year Notes",
     "AKTU PYQ",
-    "Engineering Notes",
-    "AI Study Assistant",
+    "AKTU Syllabus",
+    "CSE AI ML Notes",
     "Aman Sharma",
   ],
   authors: [{ name: "Aman Sharma" }],
@@ -62,9 +82,32 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "AKTU Notes",
+    alternateName: ["AKTU Notes Hub", "AKTU Notes by Aman Sharma", "STUDYVERSE AKTU Notes"],
+    url: appUrl,
+    description:
+      "Free AKTU Notes, Gateway Classes PDFs, PYQs, Assignments, Lab Manuals & AI Study Assistant for B.Tech CSE and AI & ML students.",
+    creator: {
+      "@type": "Person",
+      name: "Aman Sharma",
+    },
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${appUrl}/search?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
+
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <body className="min-h-screen font-sans antialiased selection:bg-blue-500/30 selection:text-blue-200">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

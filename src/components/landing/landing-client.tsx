@@ -261,13 +261,14 @@ export function LandingClient({
             </div>
 
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
-              Everything You Need to{" "}
-              <span className="gradient-text">Ace Your B.Tech Journey.</span>
+              Free{" "}
+              <span className="gradient-text">AKTU Notes</span>{" "}
+              to Ace Your B.Tech Journey.
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
-              Built for B.Tech CSE and CSE (AI & ML) students from 1st Year to 4th Year.
-              Access verified unit-wise notes, previous year question papers, lab manuals,
+              AKTU Notes hub built for B.Tech CSE and CSE (AI &amp; ML) students from 1st Year to 4th Year.
+              Access verified unit-wise Gateway Classes PDFs, previous year question papers, lab manuals,
               assignments, syllabus explorer, and an AI Exam Preparation Assistant.
             </p>
 
@@ -885,7 +886,7 @@ export function LandingClient({
           </div>
 
           <div className="flex flex-col items-center justify-between gap-4 border-t border-slate-200/70 pt-6 text-xs text-slate-500 dark:border-slate-800/80 dark:text-slate-400 sm:flex-row">
-            <p>© {new Date().getFullYear()} STUDYVERSE · B.Tech Learning Ecosystem</p>
+            <p>© {new Date().getFullYear()} AKTU Notes · B.Tech Learning Ecosystem</p>
             <div className="creator-pill inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-medium">
               <span>Created with</span>
               <span className="text-rose-500 animate-pulse">♥</span>
