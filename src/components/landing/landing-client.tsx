@@ -43,18 +43,21 @@ const FEATURES = [
     title: "Unit-Wise Notes",
     desc: "Clean Gateway Classes & unit-wise PDFs mapped to every semester, subject code, and unit.",
     href: "/notes",
+    cta: "Explore Notes",
   },
   {
     icon: FileQuestion,
     title: "PYQ Papers",
     desc: "Filter Mid-Sem and End-Sem AKTU question papers by subject, session, and exam year with instant PDF previews.",
     href: "/pyqs",
+    cta: "Browse PYQs",
   },
   {
     icon: Layers,
     title: "AKTU Quantum",
     desc: "Quick exam-revision Quantum Series & One-Shot PDFs to revise complete units before your university exams.",
-    href: "/notes",
+    href: "/quantum",
+    cta: "Open Quantum",
   },
 ];
 
@@ -357,13 +360,19 @@ export function LandingClient({
           {FEATURES.map((f) => {
             const Icon = f.icon;
             return (
-              <Link key={f.title} href={f.href}>
-                <Card className="h-full p-6 hover:border-blue-500/40">
-                  <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/20 to-violet-600/20 text-blue-500">
-                    <Icon className="h-5 w-5" />
+              <Link key={f.title} href={f.href} className="group">
+                <Card className="flex h-full flex-col justify-between p-6 transition group-hover:-translate-y-0.5 group-hover:border-blue-500/50">
+                  <div>
+                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/20 to-violet-600/20 text-blue-500 transition group-hover:scale-105">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-base font-semibold group-hover:text-blue-400">{f.title}</h3>
+                    <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{f.desc}</p>
                   </div>
-                  <h3 className="text-base font-semibold">{f.title}</h3>
-                  <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{f.desc}</p>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-blue-500">
+                    {f.cta}
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </span>
                 </Card>
               </Link>
             );

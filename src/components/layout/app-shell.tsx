@@ -52,6 +52,7 @@ const STUDENT_NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Notes Library", href: "/notes", icon: BookOpen },
   { label: "PYQ Papers", href: "/pyqs", icon: FileQuestion },
+  { label: "AKTU Quantum", href: "/quantum", icon: Sparkles },
   { label: "Assignments", href: "/assignments", icon: ClipboardList },
   { label: "Practicals & Labs", href: "/practicals", icon: FlaskConical },
   { label: "Syllabus", href: "/syllabus", icon: ListChecks },
