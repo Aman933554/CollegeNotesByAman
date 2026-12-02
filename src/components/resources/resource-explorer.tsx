@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -14,6 +14,7 @@ import {
   Plus,
   Search,
   Star,
+  X,
 } from "lucide-react";
 import { useAcademicCatalog } from "@/hooks/use-academic-catalog";
 import { useAuthProfile } from "@/hooks/use-auth-profile";
@@ -59,6 +60,7 @@ export function ResourceExplorer({
   const { data: catalog } = useAcademicCatalog();
 
   const [search, setSearch] = useState(initialQuery);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
   const [branchId, setBranchId] = useState(initialBranchId);
   const [yearId, setYearId] = useState("");
   const [semesterId, setSemesterId] = useState("");
@@ -108,13 +110,21 @@ export function ResourceExplorer({
     [catalog?.categories, groupType]
   );
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const queryParams = new URLSearchParams({
     groupType,
     sort,
     page: String(page),
     pageSize: "12",
   });
-  if (search.trim()) queryParams.set("q", search.trim());
+  if (debouncedSearch.trim()) queryParams.set("q", debouncedSearch.trim());
   if (branchId) queryParams.set("branchId", branchId);
   if (yearId) queryParams.set("yearId", yearId);
   if (semesterId) queryParams.set("semesterId", semesterId);
@@ -268,16 +278,35 @@ export function ResourceExplorer({
       <Card className="relative z-30 p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative lg:col-span-2">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
             <Input
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
-                setPage(1);
               }}
-              placeholder="Search title, topic, keyword..."
-              className="pl-9"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  setDebouncedSearch(search);
+                  setPage(1);
+                }
+              }}
+              placeholder="Search subject, code, year, sem, unit (e.g. COA, 2nd year, sem 5)..."
+              className="pl-9 pr-9"
             />
+            {search && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearch("");
+                  setDebouncedSearch("");
+                  setPage(1);
+                }}
+                className="absolute right-2.5 top-2 rounded p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
 
           <Select

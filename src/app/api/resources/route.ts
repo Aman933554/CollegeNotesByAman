@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { DEFAULT_ACADEMIC_CATALOG } from "@/lib/academic-catalog";
 import { getLocalDb, hydrateLocalResource } from "@/lib/local-db";
+import { expandSearchToken, parseSearchQuery } from "@/lib/search-query";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -89,30 +90,88 @@ export async function GET(request: Request) {
       args.push(examType);
     }
     if (queryText) {
-      const qLower = queryText.toLowerCase();
-      const qLike = `%${qLower}%`;
-      const matchingSubIds = DEFAULT_ACADEMIC_CATALOG.subjects
-        .filter(
-          (s) =>
-            s.code.toLowerCase().includes(qLower) ||
-            s.name.toLowerCase().includes(qLower) ||
-            (s.short_name || "").toLowerCase().includes(qLower) ||
-            (s.description || "").toLowerCase().includes(qLower)
-        )
-        .map((s) => s.id);
+      const parsed = parseSearchQuery(queryText);
 
-      if (matchingSubIds.length > 0) {
-        conditions.push(
-          `(LOWER(title) LIKE ? OR LOWER(COALESCE(description,'')) LIKE ? OR LOWER(topics_json) LIKE ? OR LOWER(file_name) LIKE ? OR subject_id IN (${matchingSubIds
-            .map(() => "?")
-            .join(",")}))`
+      if (parsed.yearNumber && !yearId) {
+        const matchedYear = DEFAULT_ACADEMIC_CATALOG.academicYears.find(
+          (y) => y.year_number === parsed.yearNumber
         );
-        args.push(qLike, qLike, qLike, qLike, ...matchingSubIds);
-      } else {
-        conditions.push(
-          "(LOWER(title) LIKE ? OR LOWER(COALESCE(description,'')) LIKE ? OR LOWER(topics_json) LIKE ? OR LOWER(file_name) LIKE ?)"
+        if (matchedYear) {
+          conditions.push("academic_year_id = ?");
+          args.push(matchedYear.id);
+        }
+      }
+
+      if (parsed.semesterNumber && !semesterId) {
+        const matchedSem = DEFAULT_ACADEMIC_CATALOG.semesters.find(
+          (s) => s.semester_number === parsed.semesterNumber
         );
-        args.push(qLike, qLike, qLike, qLike);
+        if (matchedSem) {
+          conditions.push("semester_id = ?");
+          args.push(matchedSem.id);
+        }
+      }
+
+      if (parsed.unitNumber && !unitId) {
+        const uNum = parsed.unitNumber;
+        const unitPattern = `%unit ${uNum}%`;
+        const unitDashPattern = `%unit-${uNum}%`;
+        const shortUnitPattern = `%u-${uNum}%`;
+        conditions.push(
+          "(LOWER(title) LIKE ? OR LOWER(title) LIKE ? OR LOWER(title) LIKE ? OR LOWER(COALESCE(description,'')) LIKE ?)"
+        );
+        args.push(unitPattern, unitDashPattern, shortUnitPattern, unitPattern);
+      }
+
+      for (const token of parsed.tokens) {
+        const variants = expandSearchToken(token);
+        const tokenClauses: string[] = [];
+
+        for (const v of variants) {
+          const vLike = `%${v}%`;
+          tokenClauses.push(
+            "LOWER(title) LIKE ?",
+            "LOWER(COALESCE(description,'')) LIKE ?",
+            "LOWER(topics_json) LIKE ?",
+            "LOWER(file_name) LIKE ?"
+          );
+          args.push(vLike, vLike, vLike, vLike);
+        }
+
+        const matchingSubIds = DEFAULT_ACADEMIC_CATALOG.subjects
+          .filter((s) =>
+            variants.some(
+              (v) =>
+                s.code.toLowerCase().includes(v) ||
+                s.name.toLowerCase().includes(v) ||
+                (s.short_name || "").toLowerCase().includes(v) ||
+                (s.description || "").toLowerCase().includes(v)
+            )
+          )
+          .map((s) => s.id);
+
+        if (matchingSubIds.length > 0) {
+          tokenClauses.push(`subject_id IN (${matchingSubIds.map(() => "?").join(",")})`);
+          args.push(...matchingSubIds);
+        }
+
+        const matchingBranchIds = DEFAULT_ACADEMIC_CATALOG.branches
+          .filter((b) =>
+            variants.some(
+              (v) =>
+                b.code.toLowerCase().includes(v) ||
+                b.name.toLowerCase().includes(v) ||
+                b.short_name.toLowerCase().includes(v)
+            )
+          )
+          .map((b) => b.id);
+
+        if (matchingBranchIds.length > 0) {
+          tokenClauses.push(`branch_id IN (${matchingBranchIds.map(() => "?").join(",")})`);
+          args.push(...matchingBranchIds);
+        }
+
+        conditions.push(`(${tokenClauses.join(" OR ")})`);
       }
     }
 
@@ -194,7 +253,86 @@ export async function GET(request: Request) {
   if (examSession) dbQuery = dbQuery.eq("exam_session", examSession);
   if (examType) dbQuery = dbQuery.eq("exam_type", examType);
   if (queryText) {
-    dbQuery = dbQuery.or(`title.ilike.%${queryText}%,description.ilike.%${queryText}%`);
+    const parsed = parseSearchQuery(queryText);
+
+    const [{ data: allSubjects }, { data: allBranches }, { data: allYears }, { data: allSemesters }] =
+      await Promise.all([
+        supabase.from("subjects").select("id,code,name,short_name"),
+        supabase.from("branches").select("id,code,name,short_name"),
+        parsed.yearNumber && !yearId
+          ? supabase.from("academic_years").select("id,year_number").eq("year_number", parsed.yearNumber)
+          : Promise.resolve({ data: null }),
+        parsed.semesterNumber && !semesterId
+          ? supabase.from("semesters").select("id,semester_number").eq("semester_number", parsed.semesterNumber)
+          : Promise.resolve({ data: null }),
+      ]);
+
+    if (allYears && allYears.length > 0) {
+      dbQuery = dbQuery.in(
+        "academic_year_id",
+        allYears.map((y) => y.id)
+      );
+    }
+
+    if (allSemesters && allSemesters.length > 0) {
+      dbQuery = dbQuery.in(
+        "semester_id",
+        allSemesters.map((s) => s.id)
+      );
+    }
+
+    if (parsed.unitNumber && !unitId) {
+      const uNum = parsed.unitNumber;
+      dbQuery = dbQuery.or(
+        `title.ilike.%Unit ${uNum}%,title.ilike.%Unit-${uNum}%,title.ilike.%U-${uNum}%,description.ilike.%Unit ${uNum}%`
+      );
+    }
+
+    for (const token of parsed.tokens) {
+      const variants = expandSearchToken(token);
+      const orClauses: string[] = [];
+
+      for (const v of variants) {
+        orClauses.push(
+          `title.ilike.%${v}%`,
+          `description.ilike.%${v}%`,
+          `file_name.ilike.%${v}%`,
+          `university.ilike.%${v}%`
+        );
+      }
+
+      const matchingSubjectIds = (allSubjects ?? [])
+        .filter((s) =>
+          variants.some(
+            (v) =>
+              s.code.toLowerCase().includes(v) ||
+              s.name.toLowerCase().includes(v) ||
+              (s.short_name || "").toLowerCase().includes(v)
+          )
+        )
+        .map((s) => s.id);
+
+      if (matchingSubjectIds.length > 0) {
+        orClauses.push(`subject_id.in.(${matchingSubjectIds.join(",")})`);
+      }
+
+      const matchingBranchIds = (allBranches ?? [])
+        .filter((b) =>
+          variants.some(
+            (v) =>
+              b.code.toLowerCase().includes(v) ||
+              b.name.toLowerCase().includes(v) ||
+              b.short_name.toLowerCase().includes(v)
+          )
+        )
+        .map((b) => b.id);
+
+      if (matchingBranchIds.length > 0) {
+        orClauses.push(`branch_id.in.(${matchingBranchIds.join(",")})`);
+      }
+
+      dbQuery = dbQuery.or(orClauses.join(","));
+    }
   }
 
   if (sort === "popular") {
