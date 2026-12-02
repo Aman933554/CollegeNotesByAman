@@ -184,13 +184,19 @@ export async function GET(request: Request) {
           : "created_at DESC";
 
     const countRow = db
-      .prepare(`SELECT COUNT(*) as cnt FROM resources WHERE ${where}`)
+      .prepare(
+        branchId
+          ? `SELECT COUNT(*) as cnt FROM resources WHERE ${where}`
+          : `SELECT COUNT(DISTINCT COALESCE(NULLIF(file_path, ''), id)) as cnt FROM resources WHERE ${where}`
+      )
       .get(...args) as { cnt: number };
 
     const offset = (page - 1) * pageSize;
     const rows = db
       .prepare(
-        `SELECT * FROM resources WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`
+        branchId
+          ? `SELECT * FROM resources WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`
+          : `SELECT * FROM resources WHERE ${where} GROUP BY COALESCE(NULLIF(file_path, ''), id) ORDER BY ${orderBy} LIMIT ? OFFSET ?`
       )
       .all(...args, pageSize, offset) as Array<Record<string, unknown>>;
 
@@ -345,6 +351,33 @@ export async function GET(request: Request) {
 
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
+
+  if (!branchId) {
+    dbQuery = dbQuery.range(0, 599);
+    const { data, error } = await dbQuery;
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    const seen = new Set<string>();
+    const deduped: typeof data = [];
+    for (const item of data ?? []) {
+      const key = item.file_path || item.file_url || item.id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(item);
+    }
+
+    return NextResponse.json({
+      configured: true,
+      mode: "supabase",
+      resources: deduped.slice(from, to + 1),
+      total: deduped.length,
+      page,
+      pageSize,
+    });
+  }
+
   dbQuery = dbQuery.range(from, to);
 
   const { data, count, error } = await dbQuery;
