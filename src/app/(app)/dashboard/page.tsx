@@ -57,6 +57,22 @@ export default function DashboardPage() {
     queryFn: () => fetch("/api/engagement").then((r) => r.json()),
   });
 
+  const handleDownloadResource = async (resource: ResourceItem) => {
+    const res = await fetch(`/api/resources/${resource.id}/download`, { method: "POST" });
+    const json = await res.json();
+    if (res.ok && json.downloadUrl) {
+      const a = document.createElement("a");
+      a.href = json.downloadUrl;
+      a.download = json.fileName || resource.file_name;
+      a.target = "_blank";
+      a.rel = "noreferrer";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      refetch();
+    }
+  };
+
   const quickActions = [
     { label: "Explore Notes", href: "/notes", icon: BookOpen, color: "text-blue-500" },
     { label: "Find PYQs", href: "/pyqs", icon: FileQuestion, color: "text-violet-500" },
@@ -415,6 +431,7 @@ export default function DashboardPage() {
           setViewerResource(null);
           refetch();
         }}
+        onDownload={handleDownloadResource}
         onSelectResource={(rel) => setViewerResource(rel)}
         onResourceUpdated={() => refetch()}
       />

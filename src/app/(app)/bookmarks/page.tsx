@@ -377,6 +377,7 @@ export default function BookmarksPage() {
         resource={viewerResource}
         open={Boolean(viewerResource)}
         onClose={() => setViewerResource(null)}
+        onDownload={handleDirectDownload}
         onSelectResource={(rel) => setViewerResource(rel)}
         onResourceUpdated={() =>
           queryClient.invalidateQueries({ queryKey: ["bookmarks-page"] })

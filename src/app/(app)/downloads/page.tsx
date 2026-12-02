@@ -198,6 +198,7 @@ export default function DownloadsPage() {
         resource={viewerResource}
         open={Boolean(viewerResource)}
         onClose={() => setViewerResource(null)}
+        onDownload={handleRedownload}
         onSelectResource={(rel) => setViewerResource(rel)}
         onResourceUpdated={() =>
           queryClient.invalidateQueries({ queryKey: ["downloads-history"] })
