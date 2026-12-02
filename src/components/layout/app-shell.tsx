@@ -117,7 +117,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const unreadCount = notifData?.unreadCount ?? 0;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="min-h-screen overflow-x-clip bg-[var(--bg-primary)] text-[var(--text-primary)]">
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200/80 bg-[var(--bg-secondary)]/90 backdrop-blur-xl dark:border-slate-800/80 lg:flex">
         <div className="flex h-16 items-center justify-between border-b border-slate-200/70 px-5 dark:border-slate-800/70">
@@ -255,7 +255,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content Wrapper */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <div className="flex min-h-screen min-w-0 flex-col lg:pl-64">
         {/* Sticky Top Header */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-[var(--bg-primary)]/85 px-4 backdrop-blur-xl dark:border-slate-800/80 sm:px-6">
           <div className="flex items-center gap-3">
@@ -393,7 +393,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 px-4 pb-24 pt-6 sm:px-6 lg:pb-10">
+        <main className="min-w-0 flex-1 px-4 pb-24 pt-6 sm:px-6 lg:pb-10">
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 6 }}

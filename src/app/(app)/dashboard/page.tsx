@@ -93,7 +93,7 @@ export default function DashboardPage() {
   const { profile } = data;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Welcome Banner */}
       <Card className="relative overflow-hidden border-blue-500/25 bg-gradient-to-br from-blue-950/60 via-slate-900 to-violet-950/60 p-6 text-white">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
@@ -236,9 +236,9 @@ export default function DashboardPage() {
       )}
 
       {/* Main Two-Column Grid */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         {/* Recommended for Semester */}
-        <Card className="p-5">
+        <Card className="min-w-0 overflow-hidden p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold">
               <Sparkles className="h-4 w-4 text-blue-500" /> Recommended for You
@@ -274,7 +274,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Recently Uploaded Notes */}
-        <Card className="p-5">
+        <Card className="min-w-0 overflow-hidden p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold">
               <BookOpen className="h-4 w-4 text-violet-500" /> Recently Uploaded
@@ -310,7 +310,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Recently Viewed */}
-        <Card id="recent-viewed" className="p-5">
+        <Card id="recent-viewed" className="min-w-0 overflow-hidden p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold">
               <Eye className="h-4 w-4 text-emerald-500" /> Recently Viewed
@@ -343,7 +343,7 @@ export default function DashboardPage() {
         </Card>
 
         {/* Saved Bookmarks & Download History */}
-        <Card className="p-5">
+        <Card className="min-w-0 overflow-hidden p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold">
               <Bookmark className="h-4 w-4 text-blue-500" /> Saved &amp; Downloads
@@ -373,7 +373,7 @@ export default function DashboardPage() {
                   onClick={() => d.resource && setViewerResource(d.resource)}
                   className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200/70 p-3 text-left transition hover:border-emerald-500/40 hover:bg-emerald-500/5 dark:border-slate-800"
                 >
-                  <span className="flex items-center gap-2 truncate text-sm font-medium">
+                  <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
                     <Download className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
                     <span className="truncate">{d.resource?.title}</span>
                   </span>

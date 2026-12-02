@@ -155,7 +155,7 @@ export function LandingClient({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="min-h-screen overflow-x-clip bg-[var(--bg-primary)] text-[var(--text-primary)]">
       {/* Top Landing Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-[var(--bg-primary)]/80 backdrop-blur-xl dark:border-slate-800/80">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
