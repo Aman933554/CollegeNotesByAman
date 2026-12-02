@@ -362,7 +362,8 @@ export async function GET(request: Request) {
     const seen = new Set<string>();
     const deduped: typeof data = [];
     for (const item of data ?? []) {
-      const key = item.file_path || item.file_url || item.id;
+      const subCode = (item.subject as { code?: string } | null)?.code || "";
+      const key = subCode ? `${subCode}::${item.title}` : (item.file_path || item.file_url || item.id);
       if (seen.has(key)) continue;
       seen.add(key);
       deduped.push(item);
