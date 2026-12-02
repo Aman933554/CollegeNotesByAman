@@ -55,7 +55,7 @@ const STUDENT_NAV: NavItem[] = [
 ];
 
 const MOBILE_BOTTOM_NAV: NavItem[] = [
-  { label: "Home", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Home", href: "/", icon: Home },
   { label: "Notes", href: "/notes", icon: BookOpen },
   { label: "PYQs", href: "/pyqs", icon: FileQuestion },
   { label: "Quantum", href: "/quantum", icon: Sparkles },
@@ -535,7 +535,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-center justify-around border-t border-slate-200/80 bg-[var(--bg-secondary)]/95 px-2 backdrop-blur-xl dark:border-slate-800/80 lg:hidden">
         {MOBILE_BOTTOM_NAV.map((item) => {
           const Icon = item.icon;
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const active =
+            item.href === "/"
+              ? pathname === "/"
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
