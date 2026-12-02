@@ -111,7 +111,7 @@ export default function DashboardPage() {
   return (
     <div className="min-w-0 space-y-6">
       {/* Welcome Banner */}
-      <Card className="relative overflow-hidden border-blue-500/25 bg-gradient-to-br from-blue-950/60 via-slate-900 to-violet-950/60 p-6 text-white">
+      <Card className="relative overflow-hidden border-blue-500/25 bg-gradient-to-br from-blue-50 via-white to-violet-50 p-6 text-slate-900 dark:from-blue-950/80 dark:via-slate-900 dark:to-violet-950/80 dark:text-white">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="flex items-center gap-4">
             <Link href="/profile" title="View or change profile photo" className="shrink-0 transition hover:scale-105">
@@ -133,7 +133,7 @@ export default function DashboardPage() {
                 )}
                 {(!profile.branch?.short_name || !profile.semester?.name) && (
                   <Link href="/onboarding">
-                    <Badge className="cursor-pointer border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25">
+                    <Badge className="cursor-pointer border-amber-500/40 bg-amber-500/15 text-amber-700 hover:bg-amber-500/25 dark:text-amber-200">
                       Set Branch &amp; Semester →
                     </Badge>
                   </Link>
@@ -142,7 +142,7 @@ export default function DashboardPage() {
               <h1 className="text-2xl font-bold sm:text-3xl">
                 Welcome back, {profile.full_name}
               </h1>
-              <p className="text-xs text-slate-300 sm:text-sm">
+              <p className="text-xs text-slate-600 dark:text-slate-300 sm:text-sm">
                 {profile.college_name || "AKTU B.Tech Student"} · {profile.university || "AKTU"}
               </p>
             </div>

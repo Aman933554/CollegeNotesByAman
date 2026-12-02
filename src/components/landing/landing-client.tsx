@@ -490,14 +490,14 @@ export function LandingClient({
 
       {/* 7. AI Study Assistant Introduction */}
       <section id="ai-assistant" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <Card className="overflow-hidden border-blue-500/30 bg-gradient-to-br from-blue-950/60 via-slate-900 to-violet-950/60 p-8 text-white sm:p-12">
+        <Card className="overflow-hidden border-blue-500/30 bg-gradient-to-br from-blue-50 via-white to-violet-50 p-8 text-slate-900 dark:from-blue-950/80 dark:via-slate-900 dark:to-violet-950/80 dark:text-white sm:p-12">
           <div className="grid items-center gap-8 lg:grid-cols-2">
             <div className="space-y-4">
               <Badge variant="violet">AI Exam Preparation Mode</Badge>
-              <h2 className="text-3xl font-bold tracking-tight">
+              <h2 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
                 Your 24/7 B.Tech AI Study & Exam Mentor
               </h2>
-              <p className="text-sm leading-relaxed text-slate-300">
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 Select your semester and subject to get context-aware explanations, concise
                 short notes, important 10-mark university questions, interactive MCQ tests,
                 code walkthroughs, and weak-topic identification.
@@ -538,10 +538,10 @@ export function LandingClient({
                   <Link
                     key={item.label}
                     href={item.href}
-                    className="group rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur transition hover:-translate-y-0.5 hover:border-blue-400/50 hover:bg-white/10"
+                    className="group rounded-2xl border border-slate-200/90 bg-white/80 p-4 text-slate-900 backdrop-blur transition hover:-translate-y-0.5 hover:border-blue-500/50 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:border-blue-400/50 dark:hover:bg-white/10"
                   >
-                    <Icon className="mb-2 h-5 w-5 text-blue-400 transition group-hover:scale-105" />
-                    <p className="text-sm font-semibold group-hover:text-blue-300">{item.label}</p>
+                    <Icon className="mb-2 h-5 w-5 text-blue-500 transition group-hover:scale-105 dark:text-blue-400" />
+                    <p className="text-sm font-semibold group-hover:text-blue-600 dark:group-hover:text-blue-300">{item.label}</p>
                   </Link>
                 );
               })}
