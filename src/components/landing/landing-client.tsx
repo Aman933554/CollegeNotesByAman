@@ -56,7 +56,7 @@ const FEATURES = [
   {
     icon: Layers,
     title: "AKTU Quantum",
-    desc: "Quick exam-revision Quantum Series & One-Shot PDFs to revise complete units before your university exams.",
+    desc: "Quick exam-revision Quantum Series PDFs to revise complete units before your university exams.",
     href: "/quantum",
     cta: "Open Quantum",
   },

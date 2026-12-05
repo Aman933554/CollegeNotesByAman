@@ -43,6 +43,7 @@ interface ResourceExplorerProps {
   initialQuery?: string;
   initialSubjectId?: string;
   initialBranchId?: string;
+  lockedCategorySlug?: string;
 }
 
 export function ResourceExplorer({
@@ -53,6 +54,7 @@ export function ResourceExplorer({
   initialQuery = "",
   initialSubjectId = "",
   initialBranchId = "",
+  lockedCategorySlug = "",
 }: ResourceExplorerProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -66,7 +68,7 @@ export function ResourceExplorer({
   const [semesterId, setSemesterId] = useState("");
   const [subjectId, setSubjectId] = useState(initialSubjectId);
   const [unitId, setUnitId] = useState("");
-  const [categorySlug, setCategorySlug] = useState("");
+  const [categorySlug, setCategorySlug] = useState(lockedCategorySlug);
   const [university, setUniversity] = useState("");
   const [examYear, setExamYear] = useState("");
   const [examSession, setExamSession] = useState("");
@@ -379,7 +381,7 @@ export function ResourceExplorer({
             ))}
           </Select>
 
-          {groupCategories.length > 1 && (
+          {!lockedCategorySlug && groupCategories.length > 1 && (
             <Select
               value={categorySlug}
               onChange={(e) => {
@@ -463,7 +465,7 @@ export function ResourceExplorer({
               setSemesterId("");
               setSubjectId("");
               setUnitId("");
-              setCategorySlug("");
+              setCategorySlug(lockedCategorySlug);
               setUniversity("");
               setExamYear("");
               setExamSession("");

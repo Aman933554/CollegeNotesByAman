@@ -10,10 +10,11 @@ export default async function QuantumPage({
   return (
     <Suspense>
       <ResourceExplorer
-        groupType="notes"
-        title="AKTU Quantum & One-Shot PDFs"
-        subtitle="Quick exam-revision Quantum Series & One-Shot unit PDFs across B.Tech CSE and CSE (AI & ML)."
-        initialQuery={sp.q ?? "One-Shot"}
+        groupType="books"
+        lockedCategorySlug="quantum"
+        title="AKTU Quantum"
+        subtitle="Quick exam-revision AKTU Quantum Series PDFs across B.Tech CSE and CSE (AI & ML)."
+        initialQuery={sp.q ?? ""}
         initialSubjectId={sp.subjectId || ""}
         initialBranchId={sp.branchId || ""}
       />
