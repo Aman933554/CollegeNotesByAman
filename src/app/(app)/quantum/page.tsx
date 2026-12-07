@@ -12,6 +12,7 @@ export default async function QuantumPage({
       <ResourceExplorer
         groupType="books"
         lockedCategorySlug="quantum"
+        hideUnitFilter
         title="AKTU Quantum"
         subtitle="Quick exam-revision AKTU Quantum Series PDFs across B.Tech CSE and CSE (AI & ML)."
         initialQuery={sp.q ?? ""}
