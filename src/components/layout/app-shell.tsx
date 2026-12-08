@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { startTransition, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -70,7 +70,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const [installPrompt, setInstallPrompt] = useState<Event & { prompt?: () => Promise<void> } | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (pathname === href) return;
+    e.preventDefault();
+    setPendingHref(href);
+    requestAnimationFrame(() => {
+      startTransition(() => {
+        router.push(href);
+      });
+    });
+  };
 
   const { data: notifData } = useQuery<{
     notifications: NotificationItem[];
@@ -130,16 +147,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </p>
           {STUDENT_NAV.map((item) => {
             const Icon = item.icon;
+            const currentPath = pendingHref || pathname;
             const active =
               item.href === "/"
-                ? pathname === "/"
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                ? currentPath === "/"
+                : currentPath === item.href || currentPath.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={(e) => handleNavClick(e, item.href)}
                 className={cn(
-                  "group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+                  "group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
                     ? "bg-gradient-to-r from-blue-600/15 to-violet-600/15 text-blue-600 ring-1 ring-blue-500/30 dark:text-blue-300"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100"
