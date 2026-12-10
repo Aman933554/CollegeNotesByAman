@@ -3,14 +3,13 @@
 import React, { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  Bookmark,
   ChevronDown,
   FileDown,
   GraduationCap,
   ListChecks,
 } from "lucide-react";
-import { buildSyllabusPdfBlob, triggerBlobDownload } from "@/lib/syllabus-pdf";
-import type { Subject, Unit } from "@/types/database";
+import { buildYearSyllabusPdfBlob, triggerBlobDownload } from "@/lib/syllabus-pdf";
+import type { Subject } from "@/types/database";
 import { useAcademicCatalog } from "@/hooks/use-academic-catalog";
 import { useAuthProfile } from "@/hooks/use-auth-profile";
 import { useToast } from "@/components/providers/toast-provider";
@@ -25,7 +24,6 @@ import { AuthDownloadModal } from "@/components/resources/auth-download-modal";
 
 function SyllabusExplorerContent() {
   const searchParams = useSearchParams();
-  const initialSubjectId = searchParams.get("subjectId");
   const paramBranchId = searchParams.get("branchId") || "";
   const paramBranchCode = searchParams.get("branch") || "";
   const paramYearId = searchParams.get("yearId") || "";
@@ -43,9 +41,8 @@ function SyllabusExplorerContent() {
   const [yearOverride, setYearOverride] = useState<string | null>(null);
   const [semesterOverride, setSemesterOverride] = useState<string | null>(null);
   const [searchText, setSearchText] = useState(paramQuery);
-  const [expandedSubject, setExpandedSubject] = useState<string | null>(
-    initialSubjectId
-  );
+  const [expandedYear, setExpandedYear] = useState<string | null>(null);
+  const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
 
   const branchId =
     branchOverride !== null
@@ -74,6 +71,11 @@ function SyllabusExplorerContent() {
   const setBranchId = (val: string) => setBranchOverride(val);
   const setYearId = (val: string) => setYearOverride(val);
   const setSemesterId = (val: string) => setSemesterOverride(val);
+
+  const selectedBranchLabel = useMemo(() => {
+    if (!branchId) return "CSE & CSE (AI & ML)";
+    return catalog?.branches.find((b) => b.id === branchId)?.short_name || "B.Tech";
+  }, [catalog?.branches, branchId]);
 
   const filteredSemesters = useMemo(() => {
     const sems = catalog?.semesters ?? [];
@@ -113,6 +115,7 @@ function SyllabusExplorerContent() {
       yearId: string;
       yearName: string;
       yearNumber: number;
+      semestersLabel: string;
       subjects: Subject[];
     }> = [];
 
@@ -125,69 +128,48 @@ function SyllabusExplorerContent() {
             a.code.localeCompare(b.code)
         );
       if (yearSubs.length > 0) {
+        const semNums = Array.from(
+          new Set(yearSubs.map((s) => s.semester?.semester_number).filter(Boolean))
+        ).sort((a, b) => Number(a) - Number(b));
+        const semestersLabel =
+          semNums.length > 0
+            ? `Semester ${semNums.join(" & ")}`
+            : `Semesters ${y.year_number * 2 - 1} & ${y.year_number * 2}`;
+
         groups.push({
           yearId: y.id,
           yearName: y.name,
           yearNumber: y.year_number,
+          semestersLabel,
           subjects: yearSubs,
         });
       }
     }
 
-    const ungrouped = filteredSubjects.filter(
-      (s) => !years.some((y) => y.id === s.semester?.academic_year_id)
-    );
-    if (ungrouped.length > 0) {
-      groups.push({
-        yearId: "other",
-        yearName: "Other Subjects",
-        yearNumber: 99,
-        subjects: ungrouped,
-      });
-    }
-
     return groups;
   }, [catalog?.academicYears, filteredSubjects]);
 
-  const handleBookmarkSubject = async (subjectId: string) => {
+  const handleDownloadYearPdf = (group: {
+    yearName: string;
+    subjects: Subject[];
+  }) => {
     if (!authenticated) {
-      toast({
-        title: "Login required",
-        description: "Sign in to bookmark subjects to your dashboard.",
-        variant: "info",
-      });
+      setAuthDownloadTitle(`AKTU ${group.yearName} Complete Syllabus PDF`);
       return;
     }
 
-    const res = await fetch("/api/bookmarks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subjectId }),
+    const blob = buildYearSyllabusPdfBlob(
+      group.yearName,
+      selectedBranchLabel,
+      group.subjects
+    );
+    const filename = `AKTU_${group.yearName}_${selectedBranchLabel}_Syllabus.pdf`
+      .replace(/[^a-zA-Z0-9._-]+/g, "_");
+    triggerBlobDownload(blob, filename);
+    toast({
+      title: `Downloaded ${group.yearName} Complete Syllabus PDF`,
+      variant: "success",
     });
-    if (res.ok) {
-      toast({ title: "Subject bookmarked!", variant: "success" });
-    }
-  };
-
-  const handleDownloadSyllabusPdf = (sub: Subject, unit?: Unit) => {
-    if (!authenticated) {
-      setAuthDownloadTitle(
-        unit
-          ? `${sub.code} Unit ${unit.unit_number} Syllabus`
-          : `${sub.code} — ${sub.name} Syllabus`
-      );
-      return;
-    }
-    if (!unit && sub.syllabus_pdf_url) {
-      window.open(sub.syllabus_pdf_url, "_blank", "noopener,noreferrer");
-      return;
-    }
-    const blob = buildSyllabusPdfBlob(sub, unit);
-    const filename = unit
-      ? `${sub.code}_Unit_${unit.unit_number}_Syllabus.pdf`
-      : `${sub.code}_${sub.short_name || "Syllabus"}.pdf`;
-    triggerBlobDownload(blob, filename.replace(/\s+/g, "_"));
-    toast({ title: `Downloaded ${filename}`, variant: "success" });
   };
 
   return (
@@ -198,7 +180,7 @@ function SyllabusExplorerContent() {
             AKTU Syllabus Explorer
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Year-wise B.Tech CSE &amp; CSE (AI &amp; ML) syllabus — subject codes, credits, and unit-wise topics.
+            Download complete year-wise B.Tech syllabus PDFs (1st to 4th Year) in a single click.
           </p>
         </div>
         <Badge variant="violet" className="self-start sm:self-auto">
@@ -294,152 +276,184 @@ function SyllabusExplorerContent() {
       </Card>
 
       {isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+        <div className="grid gap-5 md:grid-cols-2">
+          <Skeleton className="h-52 w-full" />
+          <Skeleton className="h-52 w-full" />
+          <Skeleton className="h-52 w-full" />
+          <Skeleton className="h-52 w-full" />
         </div>
       ) : subjectsByYear.length === 0 ? (
         <EmptyState
           icon={ListChecks}
-          title="No syllabus subjects found"
+          title="No syllabus found"
           description="Adjust your branch, year, or semester filters to view the syllabus."
         />
       ) : (
-        <div className="space-y-8">
-          {subjectsByYear.map((group) => (
-            <section key={group.yearId} className="space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-200/70 pb-2 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <GraduationCap className="h-5 w-5 text-blue-500" />
-                  <h2 className="text-lg font-bold tracking-tight">{group.yearName}</h2>
-                </div>
-                <Badge variant="neutral">{group.subjects.length} Subjects</Badge>
-              </div>
-
-              <div className="space-y-3">
-                {group.subjects.map((sub) => {
-                  const isOpen = expandedSubject === sub.id;
-                  const units = [...(sub.units ?? [])].sort(
-                    (a, b) => a.unit_number - b.unit_number
-                  );
-                  return (
-                    <Card key={sub.id} className="overflow-hidden">
-                      <div className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge>{sub.code}</Badge>
-                            <Badge variant="violet">{sub.branch?.short_name}</Badge>
-                            <Badge variant="neutral">{sub.semester?.name}</Badge>
-                            <span className="text-xs text-slate-500">
-                              {sub.credits} Credits · {sub.university}
-                            </span>
-                          </div>
-                          <h3 className="text-base font-bold">{sub.name}</h3>
-                          {sub.description && (
-                            <p className="text-xs text-slate-600 dark:text-slate-400">
-                              {sub.description}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <ShareMenu
-                            title={`${sub.code} — ${sub.name} Syllabus`}
-                            path={`/syllabus?subjectId=${sub.id}`}
-                            compact
-                          />
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => handleBookmarkSubject(sub.id)}
-                          >
-                            <Bookmark className="h-4 w-4" /> Save
-                          </Button>
-                          <Button
-                            size="sm"
-                            onClick={() => handleDownloadSyllabusPdf(sub)}
-                            title="Download AKTU Syllabus PDF"
-                          >
-                            <FileDown className="h-4 w-4" /> Syllabus PDF
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={() =>
-                              setExpandedSubject(isOpen ? null : sub.id)
-                            }
-                          >
-                            <span>{units.length} Units</span>
-                            <ChevronDown
-                              className={`h-4 w-4 transition-transform ${
-                                isOpen ? "rotate-180" : ""
-                              }`}
-                            />
-                          </Button>
-                        </div>
+        <div className="grid gap-5 md:grid-cols-2">
+          {subjectsByYear.map((group) => {
+            const isYearOpen = expandedYear === group.yearId;
+            return (
+              <Card
+                key={group.yearId}
+                className={`flex flex-col justify-between overflow-hidden border border-slate-200/80 dark:border-slate-800 ${
+                  isYearOpen ? "md:col-span-2" : ""
+                }`}
+              >
+                <div className="space-y-4 p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600/15 to-violet-600/20 text-blue-500 ring-1 ring-blue-500/25">
+                        <GraduationCap className="h-6 w-6" />
                       </div>
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-xl font-bold tracking-tight">
+                            {group.yearName} Syllabus
+                          </h2>
+                          <Badge variant="violet">{group.semestersLabel}</Badge>
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                          {selectedBranchLabel} · {group.subjects.length} Subjects Included
+                        </p>
+                      </div>
+                    </div>
 
-                      {isOpen && (
-                        <div className="border-t border-slate-200/70 bg-slate-100/50 p-5 dark:border-slate-800 dark:bg-slate-950/40">
-                          {units.length > 0 ? (
-                            <div className="grid gap-3 md:grid-cols-2">
-                              {units.map((u) => (
-                                <div
-                                  key={u.id}
-                                  className="rounded-xl border border-slate-200/80 bg-white/80 p-4 dark:border-slate-800 dark:bg-slate-900/70"
-                                >
-                                  <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-blue-500">
-                                      UNIT {u.unit_number}
-                                    </span>
-                                    {u.lecture_hours && (
-                                      <span className="text-[11px] text-slate-500">
-                                        {u.lecture_hours} Lectures
-                                      </span>
-                                    )}
-                                  </div>
-                                  <h4 className="mt-1 text-sm font-semibold">{u.title}</h4>
-                                  {u.topics?.length > 0 && (
-                                    <div className="mt-2 flex flex-wrap gap-1.5">
-                                      {u.topics.map((topic) => (
-                                        <span
-                                          key={topic}
-                                          className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                                        >
-                                          {topic}
-                                        </span>
-                                      ))}
-                                    </div>
-                                  )}
-                                  <div className="mt-3 flex items-center border-t border-slate-200/70 pt-2.5 dark:border-slate-800">
-                                    <Button
-                                      size="sm"
-                                      variant="outline"
-                                      className="h-7 px-2.5 text-[11px]"
-                                      onClick={() => handleDownloadSyllabusPdf(sub, u)}
-                                    >
-                                      <FileDown className="h-3 w-3" /> Unit Syllabus PDF
-                                    </Button>
-                                  </div>
-                                </div>
-                              ))}
+                    <ShareMenu
+                      title={`AKTU ${group.yearName} Complete Syllabus`}
+                      path={`/syllabus?year=${group.yearNumber}`}
+                      compact
+                    />
+                  </div>
+
+                  {/* Compact preview of included subjects */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.subjects.slice(0, 8).map((s) => (
+                      <span
+                        key={s.id}
+                        className="rounded-lg border border-slate-200/80 bg-slate-100/70 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
+                      >
+                        {s.code} · {s.short_name || s.name}
+                      </span>
+                    ))}
+                    {group.subjects.length > 8 && (
+                      <span className="rounded-lg bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-500">
+                        +{group.subjects.length - 8} more
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <Button
+                      onClick={() => handleDownloadYearPdf(group)}
+                      className="flex-1 sm:flex-none"
+                    >
+                      <FileDown className="h-4 w-4" />
+                      Download {group.yearName} Syllabus PDF
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() =>
+                        setExpandedYear(isYearOpen ? null : group.yearId)
+                      }
+                    >
+                      <span>{isYearOpen ? "Hide Subjects" : "View Subjects"}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${
+                          isYearOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </Button>
+                  </div>
+                </div>
+
+                {isYearOpen && (
+                  <div className="space-y-2.5 border-t border-slate-200/70 bg-slate-100/50 p-5 dark:border-slate-800 dark:bg-slate-950/40">
+                    {group.subjects.map((sub) => {
+                      const isSubOpen = expandedSubject === sub.id;
+                      const units = [...(sub.units ?? [])].sort(
+                        (a, b) => a.unit_number - b.unit_number
+                      );
+                      return (
+                        <div
+                          key={sub.id}
+                          className="overflow-hidden rounded-xl border border-slate-200/80 bg-white/85 dark:border-slate-800 dark:bg-slate-900/75"
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedSubject(isSubOpen ? null : sub.id)
+                            }
+                            className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <Badge>{sub.code}</Badge>
+                                <Badge variant="violet">{sub.branch?.short_name}</Badge>
+                                <Badge variant="neutral">{sub.semester?.name}</Badge>
+                                <span className="text-xs text-slate-500">
+                                  {sub.credits} Credits
+                                </span>
+                              </div>
+                              <h3 className="text-sm font-bold">{sub.name}</h3>
                             </div>
-                          ) : (
-                            <div className="flex items-center gap-2 text-xs text-slate-500">
-                              <GraduationCap className="h-4 w-4" /> Unit-wise syllabus topics will appear here soon.
+                            <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-500">
+                              <span>{units.length} Units</span>
+                              <ChevronDown
+                                className={`h-4 w-4 transition-transform ${
+                                  isSubOpen ? "rotate-180" : ""
+                                }`}
+                              />
+                            </div>
+                          </button>
+
+                          {isSubOpen && (
+                            <div className="border-t border-slate-200/70 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/50">
+                              {units.length > 0 ? (
+                                <div className="grid gap-3 md:grid-cols-2">
+                                  {units.map((u) => (
+                                    <div
+                                      key={u.id}
+                                      className="rounded-xl border border-slate-200/80 bg-white/90 p-3.5 dark:border-slate-800 dark:bg-slate-900/80"
+                                    >
+                                      <span className="text-[11px] font-bold text-blue-500">
+                                        UNIT {u.unit_number}
+                                      </span>
+                                      <h4 className="mt-0.5 text-xs font-semibold">
+                                        {u.title}
+                                      </h4>
+                                      {u.topics?.length > 0 && (
+                                        <div className="mt-2 flex flex-wrap gap-1">
+                                          {u.topics.map((topic) => (
+                                            <span
+                                              key={topic}
+                                              className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                            >
+                                              {topic}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-slate-500">
+                                  Unit-wise topics included in the full year PDF.
+                                </p>
+                              )}
                             </div>
                           )}
                         </div>
-                      )}
-                    </Card>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+                      );
+                    })}
+                  </div>
+                )}
+              </Card>
+            );
+          })}
         </div>
       )}
+
       <AuthDownloadModal
         open={Boolean(authDownloadTitle)}
         onClose={() => setAuthDownloadTitle(null)}
