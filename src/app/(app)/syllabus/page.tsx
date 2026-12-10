@@ -161,6 +161,10 @@ function SyllabusExplorerContent() {
       url: "/pdfs/syllabus/aktu-2nd-year-cse-syllabus-2023-24.pdf",
       filename: "AKTU_2nd_Year_CSE_Official_Syllabus_2023-24.pdf",
     },
+    3: {
+      url: "/pdfs/syllabus/aktu-3rd-year-cse-syllabus-2024-25.pdf",
+      filename: "AKTU_3rd_Year_CSE_Official_Syllabus_2024-25.pdf",
+    },
   };
 
   const handleDownloadYearPdf = (group: {
