@@ -149,12 +149,42 @@ function SyllabusExplorerContent() {
     return groups;
   }, [catalog?.academicYears, filteredSubjects]);
 
+  const ORIGINAL_YEAR_SYLLABUS_PDFS: Record<
+    number,
+    { url: string; filename: string }
+  > = {
+    1: {
+      url: "/api/files/seeded/syllabus/aktu-1st-year-cse-syllabus-2026-27.pdf",
+      filename: "AKTU_1st_Year_CSE_Official_Syllabus_2026-27.pdf",
+    },
+    2: {
+      url: "/api/files/seeded/syllabus/aktu-2nd-year-cse-syllabus-2023-24.pdf",
+      filename: "AKTU_2nd_Year_CSE_Official_Syllabus_2023-24.pdf",
+    },
+  };
+
   const handleDownloadYearPdf = (group: {
+    yearNumber: number;
     yearName: string;
     subjects: Subject[];
   }) => {
     if (!authenticated) {
       setAuthDownloadTitle(`AKTU ${group.yearName} Complete Syllabus PDF`);
+      return;
+    }
+
+    const originalPdf = ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber];
+    if (originalPdf) {
+      const link = document.createElement("a");
+      link.href = originalPdf.url;
+      link.download = originalPdf.filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast({
+        title: `Downloading Official AKTU ${group.yearName} Syllabus PDF`,
+        variant: "success",
+      });
       return;
     }
 
@@ -311,6 +341,11 @@ function SyllabusExplorerContent() {
                             {group.yearName} Syllabus
                           </h2>
                           <Badge variant="violet">{group.semestersLabel}</Badge>
+                          {ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber] && (
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
+                              Official AKTU PDF
+                            </span>
+                          )}
                         </div>
                         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                           {selectedBranchLabel} · {group.subjects.length} Subjects Included
