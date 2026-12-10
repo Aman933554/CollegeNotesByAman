@@ -154,11 +154,11 @@ function SyllabusExplorerContent() {
     { url: string; filename: string }
   > = {
     1: {
-      url: "/api/files/seeded/syllabus/aktu-1st-year-cse-syllabus-2026-27.pdf",
+      url: "/pdfs/syllabus/aktu-1st-year-cse-syllabus-2026-27.pdf",
       filename: "AKTU_1st_Year_CSE_Official_Syllabus_2026-27.pdf",
     },
     2: {
-      url: "/api/files/seeded/syllabus/aktu-2nd-year-cse-syllabus-2023-24.pdf",
+      url: "/pdfs/syllabus/aktu-2nd-year-cse-syllabus-2023-24.pdf",
       filename: "AKTU_2nd_Year_CSE_Official_Syllabus_2023-24.pdf",
     },
   };
