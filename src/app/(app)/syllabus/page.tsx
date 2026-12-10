@@ -165,6 +165,10 @@ function SyllabusExplorerContent() {
       url: "/pdfs/syllabus/aktu-3rd-year-cse-syllabus-2024-25.pdf",
       filename: "AKTU_3rd_Year_CSE_Official_Syllabus_2024-25.pdf",
     },
+    4: {
+      url: "/pdfs/syllabus/aktu-4th-year-cse-syllabus-2025-26.pdf",
+      filename: "AKTU_4th_Year_CSE_Official_Syllabus_2025-26.pdf",
+    },
   };
 
   const handleDownloadYearPdf = (group: {
