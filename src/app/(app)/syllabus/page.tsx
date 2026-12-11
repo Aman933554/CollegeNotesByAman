@@ -148,7 +148,7 @@ function SyllabusExplorerContent() {
   const cardBranchTag = isAimlSelected ? "CSE (AI & ML)" : "CSE";
   const cardBranchSubtitle = isAimlSelected ? "CSE (AI & ML)" : "B.Tech CSE";
 
-  const ORIGINAL_YEAR_SYLLABUS_PDFS: Record<
+  const ORIGINAL_CSE_YEAR_SYLLABUS_PDFS: Record<
     number,
     { url: string; filename: string }
   > = {
@@ -170,6 +170,32 @@ function SyllabusExplorerContent() {
     },
   };
 
+  const ORIGINAL_AIML_YEAR_SYLLABUS_PDFS: Record<
+    number,
+    { url: string; filename: string }
+  > = {
+    1: {
+      url: "/pdfs/syllabus/aktu-1st-year-cse-syllabus-2026-27.pdf",
+      filename: "AKTU_1st_Year_CSE_AIML_Official_Syllabus_2026-27.pdf",
+    },
+    2: {
+      url: "/pdfs/syllabus/aktu-2nd-year-cse-syllabus-2023-24.pdf",
+      filename: "AKTU_2nd_Year_CSE_AIML_Official_Syllabus_2023-24.pdf",
+    },
+    3: {
+      url: "/pdfs/syllabus/aktu-3rd-year-cse-aiml-syllabus-2024-25.pdf",
+      filename: "AKTU_3rd_Year_CSE_AIML_Official_Syllabus_2024-25.pdf",
+    },
+    4: {
+      url: "/pdfs/syllabus/aktu-4th-year-cse-aiml-syllabus-2025-26.pdf",
+      filename: "AKTU_4th_Year_CSE_AIML_Official_Syllabus_2025-26.pdf",
+    },
+  };
+
+  const activeOriginalPdfMap = isAimlSelected
+    ? ORIGINAL_AIML_YEAR_SYLLABUS_PDFS
+    : ORIGINAL_CSE_YEAR_SYLLABUS_PDFS;
+
   const handleDownloadYearPdf = (group: {
     yearNumber: number;
     yearName: string;
@@ -180,9 +206,7 @@ function SyllabusExplorerContent() {
       return;
     }
 
-    const originalPdf = !isAimlSelected
-      ? ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber]
-      : undefined;
+    const originalPdf = activeOriginalPdfMap[group.yearNumber];
     if (originalPdf) {
       const link = document.createElement("a");
       link.href = originalPdf.url;
@@ -191,7 +215,7 @@ function SyllabusExplorerContent() {
       link.click();
       link.remove();
       toast({
-        title: `Downloading Official AKTU ${group.yearName} CSE Syllabus PDF`,
+        title: `Downloading Official AKTU ${group.yearName} ${cardBranchTag} Syllabus PDF`,
         variant: "success",
       });
       return;
@@ -338,12 +362,11 @@ function SyllabusExplorerContent() {
                             {group.yearName} {cardBranchTag} Syllabus
                           </h2>
                           <Badge variant="violet">{group.semestersLabel}</Badge>
-                          {!isAimlSelected &&
-                            ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber] && (
-                              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
-                                Official AKTU CSE PDF
-                              </span>
-                            )}
+                          {activeOriginalPdfMap[group.yearNumber] && (
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
+                              Official AKTU {cardBranchTag} PDF
+                            </span>
+                          )}
                         </div>
                         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                           {cardBranchSubtitle} · {group.subjects.length} Subjects Included
