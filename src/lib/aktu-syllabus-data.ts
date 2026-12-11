@@ -511,7 +511,7 @@ export const AKTU_SYLLABUS_BLUEPRINTS: SubjectBlueprint[] = [
   },
   {
     branchCode: "CSE",
-    semNumber: 5,
+    semNumber: 6,
     code: "BCS051",
     name: "Statistical Computing",
     shortName: "Stat. Computing",
@@ -527,7 +527,7 @@ export const AKTU_SYLLABUS_BLUEPRINTS: SubjectBlueprint[] = [
   },
   {
     branchCode: "CSE",
-    semNumber: 5,
+    semNumber: 6,
     code: "BIT052",
     name: "Compiler Design",
     shortName: "Compiler Design",
@@ -543,7 +543,7 @@ export const AKTU_SYLLABUS_BLUEPRINTS: SubjectBlueprint[] = [
   },
   {
     branchCode: "CSE",
-    semNumber: 5,
+    semNumber: 6,
     code: "BCS053",
     name: "Computer Graphics",
     shortName: "Computer Graphics",
@@ -575,7 +575,7 @@ export const AKTU_SYLLABUS_BLUEPRINTS: SubjectBlueprint[] = [
   },
   {
     branchCode: "CSE",
-    semNumber: 5,
+    semNumber: 6,
     code: "BCS055",
     name: "Machine Learning Techniques",
     shortName: "ML Tech",
@@ -607,7 +607,7 @@ export const AKTU_SYLLABUS_BLUEPRINTS: SubjectBlueprint[] = [
   },
   {
     branchCode: "CSE",
-    semNumber: 5,
+    semNumber: 6,
     code: "BCS057",
     name: "Image Processing",
     shortName: "Image Processing",
@@ -623,7 +623,7 @@ export const AKTU_SYLLABUS_BLUEPRINTS: SubjectBlueprint[] = [
   },
   {
     branchCode: "CSE",
-    semNumber: 5,
+    semNumber: 6,
     code: "BCS058",
     name: "Data Warehousing & Data Mining",
     shortName: "DWDM",
