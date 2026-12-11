@@ -95,9 +95,15 @@ export async function GET() {
     .sort((a, b) => b.count - a.count || b.points - a.points)
     .slice(0, 15);
 
+  let referralCode = auth.ctx.profile.referral_code;
+  if (!referralCode) {
+    referralCode = `SV${auth.ctx.userId.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
+    await supabase.from("profiles").update({ referral_code: referralCode }).eq("id", auth.ctx.userId);
+  }
+
   return NextResponse.json({
     configured: true,
-    referralCode: auth.ctx.profile.referral_code,
+    referralCode,
     points: auth.ctx.profile.points ?? 0,
     referrals: referralsRes.data ?? [],
     rewards: rewardsRes.data ?? [],

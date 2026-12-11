@@ -80,7 +80,7 @@ export default function DownloadsPage() {
   };
 
   const downloads = useMemo(() => {
-    const list = data?.downloads ?? [];
+    const list = (data?.downloads ?? []).filter((d) => Boolean(d.resource));
     const q = searchText.trim().toLowerCase();
     if (!q) return list;
     return list.filter(

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Award, Copy, Gift, Trophy, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import type { ReferralItem } from "@/types/database";
 export default function ReferralsPage() {
   const { toast } = useToast();
 
-  const { data, isLoading } = useQuery<{
+  const { data, isLoading, error } = useQuery<{
     configured: boolean;
     referralCode: string | null;
     points: number;
@@ -24,7 +25,11 @@ export default function ReferralsPage() {
     leaderboard: Array<{ id: string; full_name: string; college_name: string | null; count: number; points: number }>;
   }>({
     queryKey: ["referrals-hub"],
-    queryFn: () => fetch("/api/referrals").then((r) => r.json()),
+    queryFn: async () => {
+      const res = await fetch("/api/referrals");
+      if (!res.ok) throw new Error("Sign in required");
+      return res.json();
+    },
   });
 
   const code = data?.referralCode || "";
@@ -48,6 +53,18 @@ export default function ReferralsPage() {
       </div>
 
       {data && !data.configured && <SupabaseSetupBanner />}
+
+      {error ? (
+        <Card className="p-6 text-center">
+          <p className="text-sm font-medium">
+            Please sign in to view your Referral Code, invites, and StudyVerse Points.
+          </p>
+          <Link href="/login?redirectTo=%2Freferrals" className="mt-3 inline-block">
+            <Button>Sign In</Button>
+          </Link>
+        </Card>
+      ) : (
+        <>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card className="p-5">
@@ -164,6 +181,8 @@ export default function ReferralsPage() {
             </div>
           ))}
         </Card>
+      )}
+        </>
       )}
     </div>
   );

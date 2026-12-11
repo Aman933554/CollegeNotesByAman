@@ -141,6 +141,7 @@ export default function BookmarksPage() {
       a.click();
       a.remove();
       toast({ title: `Downloading ${resource.title}`, variant: "success" });
+      queryClient.invalidateQueries({ queryKey: ["downloads-history"] });
     } else {
       toast({
         title: "Download unavailable",
@@ -150,8 +151,10 @@ export default function BookmarksPage() {
     }
   };
 
-  const bookmarks = (data?.bookmarks ?? []).filter((b) =>
-    activeCollection === "ALL" ? true : b.collection_name === activeCollection
+  const bookmarks = (data?.bookmarks ?? []).filter(
+    (b) =>
+      Boolean(b.resource) &&
+      (activeCollection === "ALL" ? true : b.collection_name === activeCollection)
   );
 
   return (
