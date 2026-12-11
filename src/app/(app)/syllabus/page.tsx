@@ -149,6 +149,10 @@ function SyllabusExplorerContent() {
     return groups;
   }, [catalog?.academicYears, filteredSubjects]);
 
+  const isAimlSelected = selectedBranchLabel.toLowerCase().includes("ai");
+  const cardBranchTag = isAimlSelected ? "CSE (AI & ML)" : "CSE";
+  const cardBranchSubtitle = isAimlSelected ? "CSE (AI & ML)" : "B.Tech CSE";
+
   const ORIGINAL_YEAR_SYLLABUS_PDFS: Record<
     number,
     { url: string; filename: string }
@@ -181,7 +185,9 @@ function SyllabusExplorerContent() {
       return;
     }
 
-    const originalPdf = ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber];
+    const originalPdf = !isAimlSelected
+      ? ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber]
+      : undefined;
     if (originalPdf) {
       const link = document.createElement("a");
       link.href = originalPdf.url;
@@ -190,7 +196,7 @@ function SyllabusExplorerContent() {
       link.click();
       link.remove();
       toast({
-        title: `Downloading Official AKTU ${group.yearName} Syllabus PDF`,
+        title: `Downloading Official AKTU ${group.yearName} CSE Syllabus PDF`,
         variant: "success",
       });
       return;
@@ -346,17 +352,18 @@ function SyllabusExplorerContent() {
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <h2 className="text-xl font-bold tracking-tight">
-                            {group.yearName} Syllabus
+                            {group.yearName} {cardBranchTag} Syllabus
                           </h2>
                           <Badge variant="violet">{group.semestersLabel}</Badge>
-                          {ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber] && (
-                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
-                              Official AKTU PDF
-                            </span>
-                          )}
+                          {!isAimlSelected &&
+                            ORIGINAL_YEAR_SYLLABUS_PDFS[group.yearNumber] && (
+                              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-500">
+                                Official AKTU CSE PDF
+                              </span>
+                            )}
                         </div>
                         <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                          {selectedBranchLabel} · {group.subjects.length} Subjects Included
+                          {cardBranchSubtitle} · {group.subjects.length} Subjects Included
                         </p>
                       </div>
                     </div>
@@ -391,7 +398,7 @@ function SyllabusExplorerContent() {
                       className="flex-1 sm:flex-none"
                     >
                       <FileDown className="h-4 w-4" />
-                      Download {group.yearName} Syllabus PDF
+                      Download {group.yearName} {cardBranchTag} Syllabus PDF
                     </Button>
                     <Button
                       variant="secondary"
