@@ -77,11 +77,6 @@ function SyllabusExplorerContent() {
     return catalog?.branches.find((b) => b.id === branchId)?.short_name || "B.Tech";
   }, [catalog?.branches, branchId]);
 
-  const filteredSemesters = useMemo(() => {
-    const sems = catalog?.semesters ?? [];
-    return yearId ? sems.filter((s) => s.academic_year_id === yearId) : sems;
-  }, [catalog?.semesters, yearId]);
-
   const filteredSubjects = useMemo(() => {
     const subs = catalog?.subjects ?? [];
     const qLower = searchText.trim().toLowerCase();
@@ -271,7 +266,7 @@ function SyllabusExplorerContent() {
       </div>
 
       <Card className="p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <input
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
@@ -301,18 +296,6 @@ function SyllabusExplorerContent() {
             {(catalog?.academicYears ?? []).map((y) => (
               <option key={y.id} value={y.id}>
                 {y.name}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            value={semesterId}
-            onChange={(e) => setSemesterId(e.target.value)}
-          >
-            <option value="">All Semesters (1–8)</option>
-            {filteredSemesters.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
               </option>
             ))}
           </Select>
