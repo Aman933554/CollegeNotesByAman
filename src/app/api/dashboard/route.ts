@@ -66,8 +66,29 @@ export async function GET() {
             .prepare("SELECT * FROM resources WHERE status = 'approved' ORDER BY download_count DESC LIMIT 6")
             .all() as Array<Record<string, unknown>>);
 
+    const viewedTotal = (
+      db
+        .prepare("SELECT COUNT(DISTINCT resource_id) as cnt FROM resource_views WHERE user_id = ?")
+        .get(userId) as { cnt: number } | undefined
+    )?.cnt ?? 0;
+    const bookmarksTotal = (
+      db
+        .prepare("SELECT COUNT(*) as cnt FROM bookmarks WHERE user_id = ?")
+        .get(userId) as { cnt: number } | undefined
+    )?.cnt ?? 0;
+    const downloadsTotal = (
+      db
+        .prepare("SELECT COUNT(*) as cnt FROM downloads WHERE user_id = ?")
+        .get(userId) as { cnt: number } | undefined
+    )?.cnt ?? 0;
+
     return NextResponse.json({
       profile,
+      counts: {
+        viewed: viewedTotal,
+        bookmarks: bookmarksTotal,
+        downloads: downloadsTotal,
+      },
       recentlyViewed: views.map((v) => ({
         viewed_at: String(v.viewed_at),
         resource: hydrateLocalResource(v, db),
@@ -113,6 +134,9 @@ export async function GET() {
     subjectBookmarksRes,
     announcementsRes,
     recommendationsRes,
+    viewsCountRes,
+    bookmarksCountRes,
+    downloadsCountRes,
   ] = await Promise.all([
     supabase
       .from("resource_views")
@@ -164,6 +188,18 @@ export async function GET() {
           .eq("status", "approved")
           .order("download_count", { ascending: false })
           .limit(12),
+    supabase
+      .from("resource_views")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId),
+    supabase
+      .from("bookmarks")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId),
+    supabase
+      .from("downloads")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId),
   ]);
 
   // Deduplicate by title / resource id so dual-branch subjects don't repeat
@@ -190,6 +226,11 @@ export async function GET() {
 
   return NextResponse.json({
     profile,
+    counts: {
+      viewed: viewsCountRes.count ?? uniqueViews.length,
+      bookmarks: bookmarksCountRes.count ?? (bookmarksRes.data?.length ?? 0),
+      downloads: downloadsCountRes.count ?? (downloadsRes.data?.length ?? 0),
+    },
     recentlyViewed: uniqueViews.slice(0, 6),
     recentlyUploaded: dedupeByTitle(recentNotesRes.data ?? []).slice(0, 6),
     savedResources: bookmarksRes.data ?? [],

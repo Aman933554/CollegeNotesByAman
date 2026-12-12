@@ -23,11 +23,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { PdfViewerModal } from "@/components/resources/pdf-viewer-modal";
+import { useToast } from "@/components/providers/toast-provider";
 import { formatDate, formatRelativeTime } from "@/lib/utils";
 import type { AnnouncementItem, Profile, ResourceItem, Subject } from "@/types/database";
 
 interface DashboardPayload {
   profile: Profile;
+  counts?: { viewed: number; bookmarks: number; downloads: number };
   recentlyViewed: Array<{ viewed_at: string; resource: ResourceItem }>;
   recentlyUploaded: ResourceItem[];
   savedResources: Array<{ created_at: string; collection_name: string; resource: ResourceItem }>;
@@ -38,6 +40,7 @@ interface DashboardPayload {
 }
 
 export default function DashboardPage() {
+  const { toast } = useToast();
   const [viewerResource, setViewerResource] = useState<ResourceItem | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery<DashboardPayload>({
@@ -69,7 +72,14 @@ export default function DashboardPage() {
       document.body.appendChild(a);
       a.click();
       a.remove();
+      toast({ title: `Downloading ${resource.title}`, variant: "success" });
       refetch();
+    } else {
+      toast({
+        title: "Download unavailable",
+        description: json.error || "Please try opening the preview.",
+        variant: "error",
+      });
     }
   };
 
@@ -201,19 +211,25 @@ export default function DashboardPage() {
         <a href="#recent-viewed">
           <Card className="h-full p-4 transition hover:border-emerald-400/50">
             <p className="text-xs text-slate-500">Recently Viewed</p>
-            <p className="mt-1 text-2xl font-bold">{data.recentlyViewed.length}</p>
+            <p className="mt-1 text-2xl font-bold">
+              {data.counts?.viewed ?? data.recentlyViewed.length}
+            </p>
           </Card>
         </a>
         <Link href="/bookmarks">
           <Card className="h-full p-4 transition hover:border-blue-400/50">
             <p className="text-xs text-slate-500">Saved Bookmarks</p>
-            <p className="mt-1 text-2xl font-bold">{data.savedResources.length}</p>
+            <p className="mt-1 text-2xl font-bold">
+              {data.counts?.bookmarks ?? data.savedResources.length}
+            </p>
           </Card>
         </Link>
         <Link href="/downloads">
           <Card className="h-full p-4 transition hover:border-emerald-400/50">
             <p className="text-xs text-slate-500">Downloads</p>
-            <p className="mt-1 text-2xl font-bold">{data.downloadHistory.length}</p>
+            <p className="mt-1 text-2xl font-bold">
+              {data.counts?.downloads ?? data.downloadHistory.length}
+            </p>
           </Card>
         </Link>
         <Link href="/referrals">

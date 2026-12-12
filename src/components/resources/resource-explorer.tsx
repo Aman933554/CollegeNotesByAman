@@ -205,9 +205,18 @@ export function ResourceExplorer({
     if (res.ok) {
       trackProductEvent("bookmark_toggled", { action: isSaved ? "removed" : "added", groupType });
       queryClient.invalidateQueries({ queryKey: ["bookmarks-ids"] });
+      queryClient.invalidateQueries({ queryKey: ["bookmarks-page"] });
+      queryClient.invalidateQueries({ queryKey: ["student-dashboard"] });
       toast({
         title: isSaved ? "Removed from Bookmarks" : "Saved to Bookmarks",
         variant: "success",
+      });
+    } else {
+      const errJson = await res.json().catch(() => ({}));
+      toast({
+        title: "Could not update bookmark",
+        description: errJson.error || "Please try again.",
+        variant: "error",
       });
     }
   };
